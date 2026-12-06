@@ -1,0 +1,10 @@
+#!/bin/sh
+# Recompila automaticamente os plugins cujo .sma mudou e inclui os .amxx no commit.
+if git diff --cached --name-only | grep -q 'arquivos/addons/amxmodx/scripting/megamod.*\.sma$'; then
+  powershell.exe -NoProfile -ExecutionPolicy Bypass -File "$(git rev-parse --show-toplevel)/compilar.ps1" -SoSeMudou || {
+    echo "Erro de compilacao: commit cancelado." >&2
+    exit 1
+  }
+  git add arquivos/addons/amxmodx/plugins/megamod*.amxx
+fi
+exit 0

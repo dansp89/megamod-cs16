@@ -10,6 +10,11 @@ $scr  = Join-Path $aqui 'arquivos\addons\amxmodx\scripting'
 $plg  = Join-Path $aqui 'arquivos\addons\amxmodx\plugins'
 $comp = Join-Path $scr 'amxxpc.exe'
 
+# em uma copia git do projeto, liga o hook que recompila sozinho a cada commit
+if ((Test-Path (Join-Path $aqui '.git')) -and (Get-Command git -ErrorAction SilentlyContinue)) {
+    git -C $aqui config core.hooksPath .githooks 2>$null
+}
+
 if (-not (Test-Path $comp)) { Write-Host "Compilador nao encontrado: $comp" -ForegroundColor Red; exit 1 }
 
 # pasta do jogo (gravada pelo instalador)

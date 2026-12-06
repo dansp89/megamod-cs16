@@ -42,8 +42,8 @@ Todos os comandos estão no [LEIA-ME.txt](LEIA-ME.txt).
 | `arquivos/addons/amxmodx` | AMX Mod X 1.9 configurado |
 | `arquivos/addons/amxmodx/scripting/megamod*.sma` | Código-fonte dos plugins |
 
-Depois de editar um `.sma`, dê dois cliques em **`compilar.bat`**: compila todos os plugins e copia
-para o pacote e para o jogo instalado. O `instalar.bat` também recompila sozinho o que mudou.
+A compilação é automática: ao fazer commit de um `.sma` alterado, o hook em `.githooks` recompila e
+inclui o `.amxx` no commit; o `instalar.bat` também recompila o que mudou. `compilar.bat` força na hora.
 
 ## Windows 11
 
