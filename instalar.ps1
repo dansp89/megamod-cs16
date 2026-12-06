@@ -107,7 +107,7 @@ try {
     $manifest = "$cs\megamod_manifest.txt"
     $lista = New-Object System.Collections.Generic.HashSet[string]
     if (Test-Path $manifest) { Get-Content $manifest | ForEach-Object { [void]$lista.Add($_) } }
-    $preservar = 'megamod_save.txt','megamod_rank.txt','megamod_bots.txt'
+    $preservar = 'megamod_save.txt','megamod_rank.txt','megamod_bots.txt','megamod_extras_save.txt','megamod_plus_save.txt','megamod_arena_save.txt','megamod_missoes.txt','megamod_arena_progresso.txt','megamod_historico.txt','megamod_records.txt'
     $novos = 0; $mapas = 0
 
     foreach ($f in Get-ChildItem $pkg -Recurse -File) {

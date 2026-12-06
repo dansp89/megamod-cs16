@@ -121,6 +121,7 @@ load_cfg()
 	get_configsdir(x_cfg, charsmax(x_cfg))
 	add(x_cfg, charsmax(x_cfg), "/megamod_extras_save.txt")
 	for (new f = 0; f < XFeat; f++) x_on[f] = XDefault[f]
+	{ new nf[128]; get_configsdir(nf, charsmax(nf)); add(nf, charsmax(nf), "/megamod_nomes_extras.txt"); new fpn = fopen(nf, "wt"); if (fpn) { for (new q = 0; q < XFeat; q++) fprintf(fpn, "%s^n", XName[q]); fclose(fpn); } }
 	new fp = fopen(x_cfg, "rt")
 	if (!fp) return
 	new line[96], sw[8], bits[64]

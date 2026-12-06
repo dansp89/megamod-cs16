@@ -105,6 +105,7 @@ public plugin_cfg()
 	add(g_misFile, charsmax(g_misFile), "/megamod_missoes.txt")
 	load_cfg()
 	load_missions()
+	{ new nf[128]; get_configsdir(nf, charsmax(nf)); add(nf, charsmax(nf), "/megamod_nomes_plus.txt"); new fpn = fopen(nf, "wt"); if (fpn) { for (new q = 0; q < PFeat; q++) fprintf(fpn, "%s^n", PName[q]); fclose(fpn); } }
 	apply_always()
 }
 

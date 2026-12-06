@@ -215,6 +215,7 @@ public plugin_cfg()
 		for (new f = 0; f < Feat && f < len; f++) g_on[f] = (sbits[f] == '1')
 	}
 	load_rank()
+	{ new nf[128]; get_configsdir(nf, charsmax(nf)); add(nf, charsmax(nf), "/megamod_nomes_principal.txt"); new fpn = fopen(nf, "wt"); if (fpn) { for (new q = 0; q < Feat; q++) fprintf(fpn, "%s^n", FeatName[q]); fclose(fpn); } }
 	set_cvar_num("mm_level", player_level())
 	load_botnames()
 	load_maps()
@@ -309,7 +310,7 @@ public menu_handler(id, menu, item)
 	else if (equal(info, "z")) cat_menu(id, C_ZUMBI, 0)
 	else if (equal(info, "p")) cat_menu(id, C_PROG, 0)
 	else if (equal(info, "b")) bots_menu(id)
-	else if (equal(info, "x")) client_cmd(id, "megamod_extras")
+	else if (equal(info, "x")) more_menu(id)
 	else if (equal(info, "a")) actions_menu(id)
 	return PLUGIN_HANDLED
 }
@@ -1795,4 +1796,24 @@ public ev_surv_t()
 	show_dhudmessage(0, "FIM! Voce sobreviveu %d rodadas^nRecorde: %d", g_surv, g_rk[RK_SURV])
 	g_surv = 0
 	server_cmd("bot_quota %d", g_survBase)
+}
+
+more_menu(id)
+{
+	new menu = menu_create("\yMais recursos", "more_h")
+	menu_additem(menu, "Extras \d(gancho, jetpack, minas, herois, clima, mira)", "megamod_extras")
+	menu_additem(menu, "Plus \d(missoes, chefao, eventos, armas especiais, placar)", "megamod_plus")
+	menu_additem(menu, "Arena \d(dominacao, CTF, duelos, jailbreak, torneio, patentes)", "megamod_arena")
+	menu_setprop(menu, MPROP_EXITNAME, "Sair")
+	menu_display(id, menu, 0)
+}
+
+public more_h(id, menu, item)
+{
+	if (item == MENU_EXIT) { menu_destroy(menu); return PLUGIN_HANDLED; }
+	new info[24], a, cb
+	menu_item_getinfo(menu, item, a, info, charsmax(info), _, _, cb)
+	menu_destroy(menu)
+	client_cmd(id, info)
+	return PLUGIN_HANDLED
 }

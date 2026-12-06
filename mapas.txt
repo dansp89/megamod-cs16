@@ -58,3 +58,9 @@ de_cpl_strike 318354
 de_jeepathon2k 495302
 fy_cars 293295
 cs_tank 296014
+de_snow 294919
+cs_snowflake 457622
+de_winter 310527
+de_nuke_winter 367692
+de_cbble_winter 367506
+de_vegas 1273715
