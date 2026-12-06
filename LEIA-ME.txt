@@ -112,3 +112,14 @@ MEGAMOD PLUS (/plus para ligar/desligar cada item)
               explosao de cabeca no headshot
   /sobrevivencia  Modo sobrevivencia: sem respawn, +1 bot por rodada vencida, recorde
   Mapas com veiculos (pegue o carro com E): de_jeepathon2k fy_cars cs_tank
+
+ARENA (/arena) - modos de objetivo: dominacao, rei da colina, pega-bandeira,
+  fila de duelos, jailbreak, torneio (melhor de 3), mapa aleatorio.
+  Bots com personalidade, radio e clas. Kill cam, camera lenta, clutch e MVP.
+  /prestigio /patente /historico /semanal /torneio
+
+FERRAMENTAS
+  editor.bat     liga/desliga tudo sem abrir o jogo
+  atualizar.bat  baixa a versao nova do GitHub e reinstala
+
+Documentacao completa: README.md
