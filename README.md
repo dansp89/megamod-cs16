@@ -37,12 +37,13 @@ Todos os comandos estão no [LEIA-ME.txt](LEIA-ME.txt).
 | `instalar.bat` / `instalar.ps1` | Instalador automático |
 | `desinstalar.bat` / `desinstalar.ps1` | Desinstalador (remove só o que foi instalado) |
 | `baixar-mapas.ps1`, `mapas.txt` | Baixa os mapas extras do GameBanana |
+| `compilar.bat` / `compilar.ps1` | Compila os plugins e copia para o pacote e o jogo |
 | `arquivos/addons/metamod` | Metamod 1.21.1-am |
 | `arquivos/addons/amxmodx` | AMX Mod X 1.9 configurado |
 | `arquivos/addons/amxmodx/scripting/megamod*.sma` | Código-fonte dos plugins |
 
-Recompilar um plugin: `amxxpc.exe megamod.sma -omegamod.amxx` (na pasta `scripting`) e copiar
-o `.amxx` para `plugins`.
+Depois de editar um `.sma`, dê dois cliques em **`compilar.bat`**: compila todos os plugins e copia
+para o pacote e para o jogo instalado. O `instalar.bat` também recompila sozinho o que mudou.
 
 ## Windows 11
 

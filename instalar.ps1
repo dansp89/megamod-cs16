@@ -37,6 +37,10 @@ try {
         catch { Write-Host "Nao deu para baixar os mapas agora (sem internet?). Instalando sem eles." -ForegroundColor Yellow }
     }
 
+    # ---------- 0b) Recompilar plugins se o codigo for mais novo que o .amxx ----------
+    try { & (Join-Path $aqui 'compilar.ps1') -SoSeMudou -SemJogo | Out-Host }
+    catch { Write-Host "Nao deu para recompilar; usando os plugins ja compilados." -ForegroundColor Yellow }
+
     # ---------- 1) Achar o jogo ----------
     $cs = Achar-Cstrike $Pasta
     if (-not $cs) {
