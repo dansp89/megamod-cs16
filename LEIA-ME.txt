@@ -1,0 +1,96 @@
+MEGAMOD PARA COUNTER-STRIKE 1.6 (jogo offline com bots)
+=======================================================
+
+INSTALAR  ->  dois cliques em instalar.bat
+  - Acha o CS 1.6 sozinho (se tiver mais de um, mostra uma lista).
+  - Se o jogo estiver aberto, pergunta se pode fechar.
+  - Nao apaga nem substitui nenhum arquivo do jogo.
+  - Pode rodar de novo por cima: atualiza e mantem suas configuracoes,
+    ranking, nivel e conquistas.
+
+DESINSTALAR  ->  dois cliques em desinstalar.bat
+  Remove so o que o instalador colocou e devolve o jogo como era.
+
+Outro PC: copie a pasta MegaMod-CS16 inteira e rode instalar.bat.
+
+DEPOIS DE INSTALAR
+  Abra o jogo > Novo Jogo (com bots) > digite /menu no chat (tecla Y).
+  /ajuda mostra todos os comandos.
+
+MODOS (/menu > Modo de jogo, ou pelo chat)
+  /normal /faca /awp /dm /gungame /zumbi /esconde /1vstodos
+  /ondas     Ondas de zumbis: voce contra bots zumbis cada vez mais fortes
+  /mira      Treino de mira: bots parados, mede seu tempo por kill
+  /deathrun  Deathrun (use nos mapas deathrun_)
+
+PROGRESSO (/menu > Progresso)
+  /loja        gaste pontos (kill +1, headshot +2, onda vencida +3):
+               vida, colete, velocidade, gravidade, granadas,
+               invisibilidade, dano dobrado, renascer
+  /nivel       nivel e XP (cada nivel da +2 de vida ao renascer, max +50)
+  /conquistas  13 conquistas (lista abre numa janela)
+  /rank        estatisticas e recordes
+  Bots falam no chat (provocam e reclamam).
+
+  /furien     Furien: TRs quase invisiveis, rapidos, so faca; CTs com armas
+  /paintball  Paintball: todos de MP5, manchas de tinta, respawn
+
+EXTRAS (/extras ou /menu > Extras; tecla F4 depois de configurar)
+  Primeiro use "Configurar teclas automaticamente" no menu Extras:
+    F = gancho/corda   V = jetpack   N = laser mine   E = paraquedas/reviver
+  Movimento: gancho, jetpack, paraquedas, bunny hop automatico, pulo duplo
+  Combate:   laser mines (2/rodada), kit medico cai de quem morre,
+             regenerar vida, protecao ao nascer, duelo de faca no 1x1,
+             bonus de ultimo sobrevivente, reviver aliado (segure E 3 s)
+  Efeitos:   numeros de dano, hit marker, rastro de granadas,
+             armas no chao brilham, cronometro kz/surf com recorde,
+             musica de fim de rodada (coloque fim1.wav..fim8.wav em
+             cstrike\sound\megamod\)
+  Herois (/heroi): Velocista, Saltador, Fantasma, Regenerador, Tanque,
+             Vampiro - o poder cresce com o seu nivel. Bots ganham heroi aleatorio.
+  Clima: Normal / Noite / Chuva / Neve (chuva e neve no proximo mapa)
+  /crosshair troca cor e tamanho da mira.
+
+OUTROS COMANDOS
+  /tr /ct  trocar de time      /tracantes  balas tracantes
+  /god /noclip /restart /bots 10
+
+MAPAS EXTRAS (55), no /menu > Mapas, separados por tipo:
+  Classicos .. de_rats de_rats2 de_rats_1337 cs_rats2 cs_rio
+               de_desert de_sandstorm de_sahara de_dust3 de_dust2_long
+               de_dust2_3x3 de_mirage de_cachebeta de_tuscan de_forge
+               de_contra de_cpl_mill de_cpl_fire de_cpl_strike
+               (+ os 25 que ja vem no jogo)
+  AWP ........ awp_map awp_india2 awp_dust awp_rooftops awp_bloodstrike
+  Mira ....... aim_map aim_headshot aim_redline aim_crossfire
+               fy_iceworld fy_pool_day fy_pool_day2 fy_poolparty
+               fy_snow fy_snow2 fy_buzzkill fy_dust fy_desert
+  Zumbi ...... zm_dust2 zm_fortress zm_ice_attack
+  Esconde .... hns_floppytown hns_snow
+  Half-Life .. cs_crossfire de_crossfire cs_stalkyard cs_datacore
+               cs_blackmesa de_blackmesa (versoes da comunidade)
+  Diversao ... surf_ski_2 surf_green kz_longjumps2 he_glass
+               deathrun_temple deathrun_forest deathrun_hotel
+
+  Modo automatico pelo mapa (liga/desliga em /menu > Modo de jogo):
+  zm_ = Zumbi, awp_ = So AWP, hns_ = Esconde, aim_/fy_ = Deathmatch,
+  he_ = So faca, deathrun_ = Deathrun.
+
+  Na 1a vez em um mapa novo os bots levam ~1 minuto "aprendendo" o mapa.
+  Em surf_, kz_ e deathrun_ os bots jogam mal (mapas feitos para pessoas).
+  Mapas baixados do GameBanana (gamebanana.com), feitos pela comunidade.
+
+MODELOS HD
+  No jogo: Opcoes > Video > marque a opcao de modelos HD (se aparecer).
+
+ARQUIVOS EDITAVEIS (cstrike\addons\amxmodx\configs)
+  megamod_bots.txt  nomes e armas dos bots
+  megamod_save.txt  escolhas do menu (apague para voltar ao padrao)
+  megamod_rank.txt  ranking, nivel e conquistas (apague para zerar)
+
+SONS CLASSICOS (opcional): coloque .wav em cstrike\sound\megamod\
+  headshot firstblood humiliation doublekill triplekill multikill
+  ultrakill monsterkill godlike
+
+WINDOWS 11: o pacote nao traz csx_amxx.dll nem nvault_amxx.dll
+(o Smart App Control bloqueia). O MegaMod nao precisa delas.

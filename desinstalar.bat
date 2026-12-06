@@ -1,0 +1,3 @@
+@echo off
+title Removendo MegaMod CS 1.6...
+powershell -NoProfile -ExecutionPolicy Bypass -File "%~dp0desinstalar.ps1" %*

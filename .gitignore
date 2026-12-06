@@ -1,0 +1,15 @@
+# Mapas e recursos (baixados do GameBanana por baixar-mapas.ps1)
+arquivos/maps/
+arquivos/sound/
+arquivos/models/
+arquivos/gfx/
+arquivos/sprites/
+arquivos/overviews/
+arquivos/*.wad
+# gerados pelo jogo / pessoais
+arquivos/addons/amxmodx/logs/
+arquivos/addons/amxmodx/data/vault/
+arquivos/addons/amxmodx/configs/megamod_save.txt
+arquivos/addons/amxmodx/configs/megamod_rank.txt
+arquivos/addons/amxmodx/configs/megamod_extras_save.txt
+arquivos/addons/amxmodx/configs/megamod_records.txt

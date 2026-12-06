@@ -1,0 +1,12 @@
+*.bat text eol=crlf
+*.ps1 text eol=crlf
+*.txt text eol=crlf
+*.ini text eol=crlf
+*.cfg text eol=crlf
+*.sma text eol=crlf
+*.inc text eol=crlf
+*.amxx binary
+*.dll binary
+*.exe binary
+*.so binary
+*.dylib binary
