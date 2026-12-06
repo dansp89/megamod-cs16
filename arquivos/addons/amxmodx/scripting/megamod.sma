@@ -50,10 +50,10 @@ new const CAT_PROG[]   = { F_SHOP, F_LEVELS, F_ACHIEV, F_BOTCHAT }
 enum { C_TELA, C_TREINO, C_ZUMBI, C_PROG }
 new g_curCat[33]
 
-enum { M_NORMAL, M_KNIFE, M_AWP, M_RANDOM, M_GUNGAME, M_ZOMBIE, M_HNS, M_ONEVSALL, M_WAVES, M_AIMTRAIN, M_DEATHRUN, M_FURIEN, M_PAINTBALL, M_COUNT }
+enum { M_NORMAL, M_KNIFE, M_AWP, M_RANDOM, M_GUNGAME, M_ZOMBIE, M_HNS, M_ONEVSALL, M_WAVES, M_AIMTRAIN, M_DEATHRUN, M_FURIEN, M_PAINTBALL, M_SURVIVAL, M_COUNT }
 new const ModeName[M_COUNT][] = { "Normal", "So faca", "So AWP", "Deathmatch armas aleatorias", "Gun Game", "Zumbi", "Esconde-esconde", "1 contra todos",
-	"Ondas de zumbis", "Treino de mira", "Deathrun (mapas deathrun_)", "Furien (TR invisiveis e rapidos)", "Paintball" }
-new const ModeCmd[M_COUNT][] = { "/normal", "/faca", "/awp", "/dm", "/gungame", "/zumbi", "/esconde", "/1vstodos", "/ondas", "/mira", "/deathrun", "/furien", "/paintball" }
+	"Ondas de zumbis", "Treino de mira", "Deathrun (mapas deathrun_)", "Furien (TR invisiveis e rapidos)", "Paintball", "Sobrevivencia (sem respawn, cada vez mais bots)" }
+new const ModeCmd[M_COUNT][] = { "/normal", "/faca", "/awp", "/dm", "/gungame", "/zumbi", "/esconde", "/1vstodos", "/ondas", "/mira", "/deathrun", "/furien", "/paintball", "/sobrevivencia" }
 new const DiffName[4][] = { "Facil", "Normal", "Dificil", "Expert" }
 
 new const GG_WEAPONS[][] = {
@@ -75,6 +75,7 @@ new g_sprBlood, g_sprSpray, g_buyzone, g_sprDot, g_sprBeam
 #define MAX_MAPS 256
 new g_mapNames[MAX_MAPS][32], g_mapCat[MAX_MAPS], g_mapCount, g_mapCatSel[33]
 new g_points[33], Float:g_boostEnd[33], Float:g_ddEnd[33], g_wave = 1, Float:g_aimStart, g_aimKills
+new g_survBase = 3, g_surv
 #define XP_PER_LEVEL 200
 #define MAX_LEVEL 50
 enum { A_FIRST, A_HS10, A_HS100, A_K100, A_K1000, A_STREAK5, A_STREAK10, A_KNIFE5, A_WAVE5, A_WAVE10, A_GUNGAME, A_LVL10, A_LVL25, A_COUNT }
@@ -82,7 +83,7 @@ new g_dmgTo[33][33], g_hitsTo[33][33]
 new Float:g_zspeed[33], bool:g_frozen[33]
 
 /* ranking salvo em configs/megamod_rank.txt */
-enum { RK_KILLS, RK_DEATHS, RK_HS, RK_BESTKILLS, RK_BESTSTREAK, RK_XP, RK_ACH, RK_KNIFE, RK_WAVE, RK_COUNT }
+enum { RK_KILLS, RK_DEATHS, RK_HS, RK_BESTKILLS, RK_BESTSTREAK, RK_XP, RK_ACH, RK_KNIFE, RK_WAVE, RK_SURV, RK_COUNT }
 new g_rk[RK_COUNT], g_rankfile[128]
 
 /* nomes/armas dos bots em configs/megamod_bots.txt */
@@ -144,6 +145,9 @@ public plugin_init()
 {
 	register_plugin("MegaMod", "1.0", "local")
 	register_cvar("mm_level", "1")
+	register_cvar("mm_mode", "0")
+	register_srvcmd("mm_addxp", "srv_addxp")
+	register_srvcmd("mm_addpoints", "srv_addpoints")
 
 	register_clcmd("megamod", "cmd_menu")
 	register_clcmd("say /menu", "cmd_menu")
@@ -167,6 +171,8 @@ public plugin_init()
 	register_logevent("ev_bombgone", 2, "1=Round_Start")
 	register_logevent("ev_roundstart", 2, "1=Round_Start")
 	register_logevent("ev_ctwin", 6, "3=CTs_Win")
+	register_logevent("ev_surv_ct", 6, "3=CTs_Win")
+	register_logevent("ev_surv_t", 6, "3=Terrorists_Win")
 	register_logevent("ev_twin", 6, "3=Terrorists_Win")
 
 	new wname[32]
@@ -212,6 +218,7 @@ public plugin_cfg()
 	set_cvar_num("mm_level", player_level())
 	load_botnames()
 	load_maps()
+	set_cvar_num("mm_mode", g_mode)
 	auto_mode_for_map()
 	apply_server_settings()
 }
@@ -230,9 +237,9 @@ save_settings()
 apply_server_settings()
 {
 	server_cmd("bot_stop %d", (g_on[F_FREEZEBOTS] || g_mode == M_AIMTRAIN) ? 1 : 0)
-	new bool:bal = g_on[F_BALANCE] && g_mode != M_ZOMBIE && g_mode != M_ONEVSALL && g_mode != M_WAVES && g_mode != M_AIMTRAIN && g_mode != M_DEATHRUN // no zumbi os times sao desiguais de proposito
+	new bool:bal = g_on[F_BALANCE] && g_mode != M_ZOMBIE && g_mode != M_ONEVSALL && g_mode != M_WAVES && g_mode != M_AIMTRAIN && g_mode != M_DEATHRUN && g_mode != M_SURVIVAL // no zumbi os times sao desiguais de proposito
 	server_cmd("mp_autoteambalance %d;mp_limitteams %d", bal ? 1 : 0, bal ? 1 : 2)
-	if (g_mode == M_ZOMBIE || g_mode == M_ONEVSALL || g_mode == M_WAVES || g_mode == M_AIMTRAIN || g_mode == M_DEATHRUN) server_cmd("mp_limitteams 0")
+	if (g_mode == M_ZOMBIE || g_mode == M_ONEVSALL || g_mode == M_WAVES || g_mode == M_AIMTRAIN || g_mode == M_DEATHRUN || g_mode == M_SURVIVAL) server_cmd("mp_limitteams 0")
 	server_cmd("mp_buytime %s", g_on[F_MONEY] ? "99" : "1.5")
 	if (pev_valid(g_buyzone))
 	{
@@ -505,14 +512,15 @@ public mode_handler(id, menu, item)
 /* ---------------- Mapas ---------------- */
 /* Le a pasta maps do PC e agrupa por tipo, assim funciona com qualquer mapa instalado. */
 
-enum { MC_CLASSIC, MC_AWP, MC_AIM, MC_ZM, MC_HNS, MC_HL, MC_FUN, MC_OTHER, MC_COUNT }
+enum { MC_CLASSIC, MC_AWP, MC_AIM, MC_ZM, MC_HNS, MC_HL, MC_FUN, MC_VEH, MC_OTHER, MC_COUNT }
 new const MapCatName[MC_COUNT][] = { "Classicos (de_ cs_ as_)", "AWP (awp_)", "Mira (aim_ fy_)", "Zumbi (zm_)",
-	"Esconde-esconde (hns_)", "Arenas Half-Life", "Diversao (surf_ kz_ he_ deathrun_)", "Outros" }
+	"Esconde-esconde (hns_)", "Arenas Half-Life", "Diversao (surf_ kz_ he_ deathrun_)", "Veiculos (carros, jipes, tanques)", "Outros" }
 
 map_category(const m[])
 {
 	if (containi(m, "crossfire") != -1 || containi(m, "stalkyard") != -1 || containi(m, "datacore") != -1
 		|| containi(m, "blackmesa") != -1 || containi(m, "bounce") != -1 || containi(m, "snark") != -1) return MC_HL
+	if (containi(m, "jeep") != -1 || containi(m, "_cars") != -1 || containi(m, "tank") != -1 || containi(m, "vehicle") != -1) return MC_VEH
 	if (equali(m, "de_", 3) || equali(m, "cs_", 3) || equali(m, "as_", 3)) return MC_CLASSIC
 	if (equali(m, "awp_", 4)) return MC_AWP
 	if (equali(m, "aim_", 4) || equali(m, "fy_", 3)) return MC_AIM
@@ -624,6 +632,7 @@ auto_mode_for_map()
 	else if (equali(m, "deathrun_", 9) || equali(m, "dr_", 3)) newmode = M_DEATHRUN
 	else return // mapas classicos/outros: mantem o modo que voce escolheu
 	g_mode = newmode
+	set_cvar_num("mm_mode", g_mode)
 	set_task(5.0, "announce_automode")
 }
 
@@ -635,6 +644,8 @@ public announce_automode()
 set_mode(m)
 {
 	g_mode = clamp(m, 0, M_COUNT - 1)
+	set_cvar_num("mm_mode", g_mode)
+	if (g_mode == M_SURVIVAL) surv_start()
 	arrayset(g_gg, 0, sizeof g_gg)
 	save_settings()
 	apply_server_settings()
@@ -733,7 +744,7 @@ public ev_newround()
 {
 	// zera o placar de dano entre jogadores a cada rodada (usado no resumo da morte)
 	for (new i = 0; i < 33; i++) { arrayset(g_dmgTo[i], 0, 33); arrayset(g_hitsTo[i], 0, 33); }
-	if (g_mode == M_ONEVSALL || g_mode == M_WAVES) { set_task(0.3, "onevsall_teams"); return; }
+	if (g_mode == M_ONEVSALL || g_mode == M_WAVES || g_mode == M_SURVIVAL) { set_task(0.3, "onevsall_teams"); return; }
 	if (g_mode == M_AIMTRAIN) { set_task(0.3, "onevsall_teams"); ev_aim_round(); return; }
 	if (g_mode == M_DEATHRUN) { set_task(0.3, "deathrun_teams"); return; }
 	if (g_mode != M_ZOMBIE) { arrayset(g_infected, false, sizeof g_infected); return; }
@@ -930,7 +941,7 @@ public client_putinserver(id)
 
 public CS_OnBuyAttempt(id)
 {
-	if (g_mode != M_NORMAL && g_mode != M_ONEVSALL && g_mode != M_WAVES && g_mode != M_AIMTRAIN) return PLUGIN_HANDLED
+	if (g_mode != M_NORMAL && g_mode != M_ONEVSALL && g_mode != M_WAVES && g_mode != M_AIMTRAIN && g_mode != M_SURVIVAL) return PLUGIN_HANDLED
 	return PLUGIN_CONTINUE
 }
 
@@ -1032,6 +1043,14 @@ public give_mode_weapons(id)
 		}
 		case M_AIMTRAIN: {
 			if (!is_user_bot(id)) { give_full(id, "weapon_ak47"); give_full(id, "weapon_deagle"); }
+		}
+		case M_SURVIVAL: {
+			if (!is_user_bot(id))
+			{
+				give_full(id, "weapon_m4a1"); give_full(id, "weapon_deagle")
+				cs_set_user_armor(id, 100, CS_ARMOR_VESTHELM)
+				give_item(id, "weapon_hegrenade"); give_item(id, "weapon_flashbang")
+			}
 		}
 		case M_DEATHRUN: {
 			strip_user_weapons(id); give_item(id, "weapon_knife")
@@ -1430,6 +1449,8 @@ public task_info()
 				len += formatex(text[len], charsmax(text) - len, "Pontos: %d (/loja)^n", g_points[id])
 			if (g_mode == M_WAVES)
 				len += formatex(text[len], charsmax(text) - len, "ONDA %d  (recorde %d)^n", g_wave, g_rk[RK_WAVE])
+			if (g_mode == M_SURVIVAL)
+				len += formatex(text[len], charsmax(text) - len, "Sobrevivencia: rodada %d  (recorde %d)^n", g_surv + 1, g_rk[RK_SURV])
 			if (g_mode == M_AIMTRAIN && g_aimStart > 0.0)
 			{
 				new Float:el = now - g_aimStart
@@ -1718,4 +1739,60 @@ public deathrun_teams()
 	new nm[32]; get_user_name(pick, nm, charsmax(nm))
 	set_dhudmessage(255, 120, 0, -1.0, 0.25, 0, 0.0, 4.0)
 	show_dhudmessage(0, "%s controla as armadilhas!^nCTs: cheguem ao fim do mapa", nm)
+}
+
+/* ======================================================================
+   API para os outros plugins (megamod_plus): dar XP e pontos
+   ====================================================================== */
+public srv_addxp()
+{
+	new a[16]; read_argv(1, a, charsmax(a))
+	new old = player_level()
+	g_rk[RK_XP] = max(0, g_rk[RK_XP] + str_to_num(a))
+	save_rank()
+	set_cvar_num("mm_level", player_level())
+	if (player_level() > old)
+	{
+		set_dhudmessage(0, 200, 255, -1.0, 0.22, 0, 0.0, 3.0)
+		show_dhudmessage(0, "SUBIU DE NIVEL! Nivel %d", player_level())
+	}
+}
+
+public srv_addpoints()
+{
+	new a[8], b[8]; read_argv(1, a, charsmax(a)); read_argv(2, b, charsmax(b))
+	new id = str_to_num(a)
+	if (id >= 1 && id <= 32) g_points[id] = max(0, g_points[id] + str_to_num(b))
+}
+
+/* ======================================================================
+   SOBREVIVENCIA: voce (CT) sem respawn contra bots; cada rodada vencida
+   adiciona 1 bot. Perdeu = recorde salvo e recomeca.
+   ====================================================================== */
+
+surv_start()
+{
+	g_surv = 0
+	g_survBase = clamp(get_cvar_num("bot_quota"), 2, 10)
+	server_cmd("bot_quota %d", g_survBase)
+}
+
+public ev_surv_ct()
+{
+	if (g_mode != M_SURVIVAL) return
+	g_surv++
+	if (g_surv > g_rk[RK_SURV]) { g_rk[RK_SURV] = g_surv; save_rank(); }
+	server_cmd("bot_quota %d", min(g_survBase + g_surv, 25))
+	set_dhudmessage(0, 255, 0, -1.0, 0.25, 0, 0.0, 4.0)
+	show_dhudmessage(0, "RODADA %d SOBREVIVIDA!^nProxima rodada: +1 inimigo (%d)", g_surv, min(g_survBase + g_surv, 25))
+	server_cmd("mm_addxp 20")
+}
+
+public ev_surv_t()
+{
+	if (g_mode != M_SURVIVAL) return
+	set_dhudmessage(255, 0, 0, -1.0, 0.25, 0, 0.0, 5.0)
+	show_dhudmessage(0, "FIM! Voce sobreviveu %d rodadas^nRecorde: %d", g_surv, g_rk[RK_SURV])
+	g_surv = 0
+	server_cmd("bot_quota %d", g_survBase)
 }

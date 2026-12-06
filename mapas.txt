@@ -55,3 +55,6 @@ de_contra 311171
 de_cpl_mill 317605
 de_cpl_fire 447685
 de_cpl_strike 318354
+de_jeepathon2k 495302
+fy_cars 293295
+cs_tank 296014

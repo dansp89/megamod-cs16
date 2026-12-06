@@ -96,5 +96,19 @@ WINDOWS 11: o pacote nao traz csx_amxx.dll nem nvault_amxx.dll
 (o Smart App Control bloqueia). O MegaMod nao precisa delas.
 
 CODIGO FONTE
-  cstrikeddonsmxmodx\scripting\megamod.sma e megamod_extras.sma
+  cstrikeddonsmxmodx\scripting\megamod.sma, megamod_extras.sma e megamod_plus.sma
   Depois de editar: rode instalar.bat (recompila sozinho e instala).
+
+MEGAMOD PLUS (/plus para ligar/desligar cada item)
+  /missoes    3 missoes diarias novas todo dia (+150 XP e +5 pontos cada)
+  Bots se adaptam: 3 vitorias seguidas = bots mais dificeis; 3 derrotas = mais faceis
+  Chefao a cada 4 rodadas: bot com muita vida e barra de vida no topo (+300 XP)
+  Evento maluco por rodada (opcional): Lua, so pistolas, um tiro mata,
+              vampiros, escuridao, todos rapidos, 500 de vida
+  /armas      armas especiais: lanca-granadas, arma de raio, besta explosiva
+  /placar     placar com MVP, dano e sua melhor arma (abre sozinho no fim do mapa)
+  /replay     grava a ultima rodada (console: playdemo mm_ultima_rodada)
+  Sempre ligados opcionais: um tiro mata, gravidade da Lua, vampiro,
+              explosao de cabeca no headshot
+  /sobrevivencia  Modo sobrevivencia: sem respawn, +1 bot por rodada vencida, recorde
+  Mapas com veiculos (pegue o carro com E): de_jeepathon2k fy_cars cs_tank
