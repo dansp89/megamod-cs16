@@ -117,6 +117,11 @@ try {
         $nosso = $rel.StartsWith('addons\', 'OrdinalIgnoreCase')
         if ($existe -and -not $nosso) { continue }                 # nunca sobrescreve arquivo do jogo
         if ($existe -and ($preservar -contains $f.Name)) { continue } # mantem configuracao do usuario
+        # anota as pastas que o instalador criou (so essas a desinstalacao pode apagar)
+        $d = Split-Path $dest
+        while ($d.Length -gt $cs.Length -and -not (Test-Path -LiteralPath $d)) {
+            [void]$lista.Add('DIR:' + $d.Substring($cs.Length + 1)); $d = Split-Path $d
+        }
         New-Item -ItemType Directory (Split-Path $dest) -Force | Out-Null
         Copy-Item -LiteralPath $f.FullName $dest -Force
         if (-not $existe) { [void]$lista.Add($rel); $novos++; if ($rel -like 'maps\*.bsp') { $mapas++ } }

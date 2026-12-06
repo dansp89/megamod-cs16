@@ -50,10 +50,9 @@ try {
     if (Test-Path $manifest) {
         foreach ($rel in Get-Content $manifest) {
             if (-not $rel -or $rel.Contains('..')) { continue }
+            if ($rel.StartsWith('DIR:')) { [void]$pastas.Add((Join-Path $cs $rel.Substring(4))); continue }  # pasta criada pelo instalador
             $alvo = Join-Path $cs $rel
             if (Test-Path -LiteralPath $alvo -PathType Leaf) { Remove-Item -LiteralPath $alvo -Force; $removidos++ }
-            $p = Split-Path $alvo
-            while ($p.Length -gt $cs.Length) { [void]$pastas.Add($p); $p = Split-Path $p }
         }
         Remove-Item $manifest -Force
     }
@@ -61,6 +60,20 @@ try {
     foreach ($d in "$cs\addons\amxmodx", "$cs\addons\metamod", "$cs\sound\megamod") {
         if (Test-Path $d) { Remove-Item $d -Recurse -Force }
     }
+    # teclas que o menu Extras configura: devolve ao padrao do CS
+    $cfgJogo = "$cs\config.cfg"
+    if (Test-Path $cfgJogo) {
+        $padrao = @{ 'f' = 'impulse 100'; 'n' = 'nightvision' }
+        $linhas = foreach ($l in Get-Content $cfgJogo) {
+            if ($l -match '^\s*bind\s+"?(\w+)"?\s+"(\+hook|\+jetpack|lasermine|megamod_extras|megamod)"') {
+                $k = $Matches[1].ToLower()
+                if ($padrao.ContainsKey($k)) { "bind `"$k`" `"$($padrao[$k])`"" }   # senao a tecla fica livre
+            } else { $l }
+        }
+        $linhas | Set-Content $cfgJogo -Encoding ascii
+    }
+    if ((Test-Path "$cs\addons") -and -not (Get-ChildItem "$cs\addons" -Force)) { Remove-Item "$cs\addons" -Force }
+
     # pastas criadas pelo instalador que ficaram vazias
     $pastas | Sort-Object Length -Descending | Where-Object { (Test-Path -LiteralPath $_) -and -not (Get-ChildItem -LiteralPath $_ -Force) } |
         ForEach-Object { Remove-Item -LiteralPath $_ -Force -ErrorAction SilentlyContinue }
