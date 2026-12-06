@@ -10,4 +10,3 @@
 *.exe binary
 *.so binary
 *.dylib binary
-.githooks/* text eol=lf

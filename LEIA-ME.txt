@@ -97,4 +97,4 @@ WINDOWS 11: o pacote nao traz csx_amxx.dll nem nvault_amxx.dll
 
 CODIGO FONTE
   cstrikeddonsmxmodx\scripting\megamod.sma e megamod_extras.sma
-  Depois de editar: dois cliques em compilar.bat (compila e copia para o jogo).
+  Depois de editar: rode instalar.bat (recompila sozinho e instala).

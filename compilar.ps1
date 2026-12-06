@@ -1,7 +1,7 @@
 # Compila todos os plugins megamod*.sma e copia os .amxx para:
 #   - arquivos\addons\amxmodx\plugins (pacote)
 #   - o jogo instalado (se o MegaMod ja foi instalado neste PC)
-# Uso: dois cliques em compilar.bat. Com -SoSeMudou, compila so o que tiver codigo mais novo.
+# Chamado pelo instalar.ps1 (-SoSeMudou: compila so o que tiver codigo mais novo que o .amxx).
 param([switch]$SoSeMudou, [switch]$SemJogo)
 
 $ErrorActionPreference = 'Stop'
@@ -9,11 +9,6 @@ $aqui = Split-Path -Parent $MyInvocation.MyCommand.Path
 $scr  = Join-Path $aqui 'arquivos\addons\amxmodx\scripting'
 $plg  = Join-Path $aqui 'arquivos\addons\amxmodx\plugins'
 $comp = Join-Path $scr 'amxxpc.exe'
-
-# em uma copia git do projeto, liga o hook que recompila sozinho a cada commit
-if ((Test-Path (Join-Path $aqui '.git')) -and (Get-Command git -ErrorAction SilentlyContinue)) {
-    git -C $aqui config core.hooksPath .githooks 2>$null
-}
 
 if (-not (Test-Path $comp)) { Write-Host "Compilador nao encontrado: $comp" -ForegroundColor Red; exit 1 }
 
