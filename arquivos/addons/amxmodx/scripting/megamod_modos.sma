@@ -6,6 +6,7 @@
 #include <fun>
 #include <fakemeta>
 #include <hamsandwich>
+#include "megamod_tiro.inc"
 
 #define MODE_WAVES 8
 #define MODE_BR 15
@@ -379,7 +380,7 @@ zone_wall(id, const Float:o[3], Float:r)
 new const PropMdl[][] = { "models/filecabinet.mdl", "models/mbarrel.mdl", "models/mil_crate.mdl", "models/can.mdl", "models/bin.mdl", "models/bush.mdl", "models/pallet.mdl", "models/chick.mdl", "models/winebottle.mdl", "models/w_backpack.mdl" }
 new bool:g_propHas[sizeof PropMdl], g_propEnt[33], g_propKind[33]
 new Float:g_propStart, bool:g_propFreed, Float:g_taunt
-new g_tauntSnd[32], bool:g_hit[33], g_clip[33]
+new g_tauntSnd[32], bool:g_hit[33]
 
 precache_props()
 {
@@ -543,11 +544,9 @@ props_tick()
 /* cacador: tiro que nao acerta objeto custa vida (so conta se a bala saiu mesmo) */
 public fw_ShootPre(ent)
 {
-	if (!g_propOn) return
+	shot_pre(ent)
 	new id = get_pdata_cbase(ent, 41, 4)
-	if (id < 1 || id > 32) return
-	g_hit[id] = false
-	g_clip[id] = cs_get_weapon_ammo(ent)
+	if (id >= 1 && id <= 32) g_hit[id] = false
 }
 
 public fw_Shoot(ent)
@@ -555,7 +554,7 @@ public fw_Shoot(ent)
 	if (!g_propOn) return
 	new id = get_pdata_cbase(ent, 41, 4)
 	if (id < 1 || id > 32 || !is_user_alive(id) || is_user_bot(id) || cs_get_user_team(id) != CS_TEAM_CT) return
-	if (g_hit[id] || cs_get_weapon_ammo(ent) >= g_clip[id]) return
+	if (g_hit[id] || !shot_fired(ent, id)) return
 	set_user_health(id, max(1, get_user_health(id) - 2))
 }
 

@@ -7,6 +7,7 @@
 #include <fun>
 #include <fakemeta>
 #include <hamsandwich>
+#include "megamod_tiro.inc"
 
 enum _:PFeat { P_MISSIONS, P_ADAPTIVE, P_BOSS, P_EVENTS, P_SPECIAL, P_SCORE, P_REPLAY, P_ONESHOT, P_MOON, P_VAMPIRE, P_HEADSHOTFX }
 new const PName[PFeat][] = {
@@ -83,6 +84,9 @@ public plugin_init()
 	RegisterHam(Ham_Killed, "player", "fw_Killed", 1)
 	RegisterHam(Ham_Spawn, "player", "fw_Spawn", 1)
 	RegisterHam(Ham_CS_Player_ResetMaxSpeed, "player", "fw_Speed", 1)
+	RegisterHam(Ham_Weapon_PrimaryAttack, "weapon_m3", "shot_pre")
+	RegisterHam(Ham_Weapon_PrimaryAttack, "weapon_scout", "shot_pre")
+	RegisterHam(Ham_Weapon_PrimaryAttack, "weapon_usp", "shot_pre")
 	RegisterHam(Ham_Weapon_PrimaryAttack, "weapon_m3", "fw_Shoot", 1)
 	RegisterHam(Ham_Weapon_PrimaryAttack, "weapon_scout", "fw_Shoot", 1)
 	RegisterHam(Ham_Weapon_PrimaryAttack, "weapon_usp", "fw_Shoot", 1)
@@ -370,7 +374,7 @@ public ev_roundstart()
 		for (new i = 0; i < n; i++) client_cmd(pl[i], "stop; record mm_ultima_rodada")
 	}
 	// arma especial escolhida volta a cada rodada
-	for (new id = 1; id <= 32; id++) if (g_special[id] && is_user_alive(id)) set_task(0.8, "give_special", id)
+	for (new id = 1; id <= 32; id++) if (g_special[id] && is_user_alive(id)) set_task(0.3, "give_special", id)
 }
 
 public ev_roundend()
@@ -493,7 +497,7 @@ public fw_Speed(id)
 
 public fw_Spawn(id)
 {
-	if (is_user_alive(id) && g_special[id]) set_task(0.8, "give_special", id)
+	if (is_user_alive(id) && g_special[id]) set_task(0.3, "give_special", id)
 	if (id == g_boss) g_boss = 0
 }
 
@@ -530,13 +534,14 @@ public give_special(id)
 	give_item(id, SpWeapon[g_special[id]])
 	cs_set_user_bpammo(id, SpCsw[g_special[id]], 100)
 	engclient_cmd(id, SpWeapon[g_special[id]])
+	ready_to_shoot(id)
 }
 
 public fw_Shoot(ent)
 {
 	if (!p_on[P_SPECIAL]) return
 	new id = get_pdata_cbase(ent, 41, 4)
-	if (id < 1 || id > 32 || !is_user_alive(id) || !g_special[id]) return
+	if (id < 1 || id > 32 || !is_user_alive(id) || !g_special[id] || !shot_fired(ent, id)) return
 	new csw = cs_get_weapon_id(ent)
 	if (csw != SpCsw[g_special[id]]) return
 

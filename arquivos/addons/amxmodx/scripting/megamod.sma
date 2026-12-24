@@ -6,6 +6,7 @@
 #include <fun>
 #include <fakemeta>
 #include <hamsandwich>
+#include "megamod_tiro.inc"
 
 #define HIT_HEAD 1
 new g_hpBefore[33]
@@ -227,7 +228,7 @@ public plugin_init()
 		if (i == CSW_HEGRENADE || i == CSW_SMOKEGRENADE || i == CSW_FLASHBANG || i == CSW_C4 || i == CSW_KNIFE || i == 2)
 			continue
 		if (get_weaponname(i, wname, charsmax(wname)))
-			RegisterHam(Ham_Weapon_PrimaryAttack, wname, "fw_Shoot", 1)
+			{ RegisterHam(Ham_Weapon_PrimaryAttack, wname, "shot_pre"); RegisterHam(Ham_Weapon_PrimaryAttack, wname, "fw_Shoot", 1); }
 	}
 
 	g_hudList = CreateHudSyncObj()
@@ -1325,7 +1326,7 @@ public fw_Spawn(id)
 	unfreeze(id)
 	apply_player_toggles(id)
 	if (g_on[F_MONEY] && !is_user_bot(id)) cs_set_user_money(id, 16000)
-	set_task(0.2, "give_mode_weapons", id)
+	set_task(0.1, "give_mode_weapons", id)
 }
 
 give_full(id, const wname[])
@@ -1394,6 +1395,7 @@ public give_mode_weapons(id)
 {
 	if (!is_user_alive(id)) return
 	if (!restore_weapons(id)) give_default_weapons(id)
+	if (!is_user_bot(id) && respawn_active()) ready_to_shoot(id) // renasceu no meio da luta: ja pode atirar
 
 	// bonus de vida por nivel (so humanos)
 	if (!is_user_bot(id) && level_hp_bonus(id) > 0) set_user_health(id, get_user_health(id) + level_hp_bonus(id))
@@ -1710,16 +1712,16 @@ public fw_TraceAttack(victim, attacker, Float:damage, Float:dir[3], tr, dmgbits)
 public fw_Shoot(ent)
 {
 	new id = get_pdata_cbase(ent, 41, 4)
-	if (id < 1 || id > 32 || !is_user_connected(id)) return
+	if (id < 1 || id > 32 || !is_user_connected(id) || !shot_fired(ent, id)) return
 	if (!is_user_bot(id))
 	{
 		g_shots[id]++
-		if (g_on[F_INFAMMO]) cs_set_weapon_ammo(ent, cs_get_weapon_ammo(ent) + 1)
+		if (g_on[F_INFAMMO]) cs_set_weapon_ammo(ent, g_shotClip[id])
 		if (g_on[F_SPRAY])
 		{
 			// marca brilhante onde o tiro bateu, por 5 s (so voce ve)
 			new hit[3]; get_user_origin(id, hit, 4)
-			message_begin(MSG_ONE, SVC_TEMPENTITY, _, id)
+			message_begin(MSG_ONE_UNRELIABLE, SVC_TEMPENTITY, _, id)
 			write_byte(TE_GLOWSPRITE)
 			write_coord(hit[0]); write_coord(hit[1]); write_coord(hit[2])
 			write_short(g_sprDot); write_byte(50); write_byte(1); write_byte(200)

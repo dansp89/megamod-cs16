@@ -7,6 +7,7 @@
 #include <fun>
 #include <fakemeta>
 #include <hamsandwich>
+#include "megamod_tiro.inc"
 
 // megamod.sma
 native mm_player_file(id, const suffix[], out[], len)
@@ -76,7 +77,7 @@ public plugin_init()
 	for (new i = CSW_P228; i <= CSW_P90; i++)
 	{
 		if (i == 2 || i == CSW_HEGRENADE || i == CSW_SMOKEGRENADE || i == CSW_FLASHBANG || i == CSW_C4 || i == CSW_KNIFE) continue
-		if (get_weaponname(i, wname, charsmax(wname))) RegisterHam(Ham_Weapon_PrimaryAttack, wname, "fw_Shoot", 1)
+		if (get_weaponname(i, wname, charsmax(wname))) { RegisterHam(Ham_Weapon_PrimaryAttack, wname, "shot_pre"); RegisterHam(Ham_Weapon_PrimaryAttack, wname, "fw_Shoot", 1); }
 	}
 	g_hud = CreateHudSyncObj()
 	g_msgHostPos = get_user_msgid("HostagePos")
@@ -410,7 +411,7 @@ public cmd_mastery(id)
 public fw_Shoot(ent)
 {
 	new id = get_pdata_cbase(ent, 41, 4)
-	if (id < 1 || id > 32 || !is_user_alive(id) || is_user_bot(id)) return
+	if (id < 1 || id > 32 || !is_user_alive(id) || is_user_bot(id) || !shot_fired(ent, id)) return
 	new w = cs_get_weapon_id(ent)
 	if (g_gun[id] && w == CSW_M249) cs_set_weapon_ammo(ent, 100)
 	if (g_tEnd[id] > get_gametime() && w == g_tWpn[id]) g_tShots[id]++
