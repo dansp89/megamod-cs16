@@ -53,10 +53,11 @@ new const CAT_PROG[]   = { F_SHOP, F_LEVELS, F_ACHIEV, F_BOTCHAT }
 enum { C_TELA, C_TREINO, C_ZUMBI, C_PROG }
 new g_curCat[33]
 
-enum { M_NORMAL, M_KNIFE, M_AWP, M_RANDOM, M_GUNGAME, M_ZOMBIE, M_HNS, M_ONEVSALL, M_WAVES, M_AIMTRAIN, M_DEATHRUN, M_FURIEN, M_PAINTBALL, M_SURVIVAL, M_COUNT }
+enum { M_NORMAL, M_KNIFE, M_AWP, M_RANDOM, M_GUNGAME, M_ZOMBIE, M_HNS, M_ONEVSALL, M_WAVES, M_AIMTRAIN, M_DEATHRUN, M_FURIEN, M_PAINTBALL, M_SURVIVAL, M_TEAMGG, M_BR, M_PROPS, M_COUNT }
 new const ModeName[M_COUNT][] = { "Normal", "So faca", "So AWP", "Deathmatch armas aleatorias", "Gun Game", "Zumbi", "Esconde-esconde", "1 contra todos",
-	"Ondas de zumbis", "Treino de mira", "Deathrun (mapas deathrun_)", "Furien (TR invisiveis e rapidos)", "Paintball", "Sobrevivencia (sem respawn, cada vez mais bots)" }
-new const ModeCmd[M_COUNT][] = { "/normal", "/faca", "/awp", "/dm", "/gungame", "/zumbi", "/esconde", "/1vstodos", "/ondas", "/mira", "/deathrun", "/furien", "/paintball", "/sobrevivencia" }
+	"Ondas de zumbis", "Treino de mira", "Deathrun (mapas deathrun_)", "Furien (TR invisiveis e rapidos)", "Paintball", "Sobrevivencia (sem respawn, cada vez mais bots)",
+	"Gun Game em time", "Battle royale (a zona fecha)", "Prop hunt (TR viram objetos)" }
+new const ModeCmd[M_COUNT][] = { "/normal", "/faca", "/awp", "/dm", "/gungame", "/zumbi", "/esconde", "/1vstodos", "/ondas", "/mira", "/deathrun", "/furien", "/paintball", "/sobrevivencia", "/ggtime", "/br", "/props" }
 new const DirectCmd[][] = { "loja", "rank", "nivel", "conquistas", "tracantes", "tr", "ct" }
 new const DiffName[4][] = { "Facil", "Normal", "Dificil", "Expert" }
 
@@ -82,6 +83,8 @@ new g_points[33], Float:g_boostEnd[33], Float:g_ddEnd[33], g_wave = 1, Float:g_a
 enum { TR_OFF, TR_ON, TR_DONE }
 new g_trActive   // treino dos mapas
 new g_survBase = 3, g_surv
+#define TGG_KILLS 3   // kills do time para passar de arma
+new g_tgg[2], g_tggK[2]
 #define XP_PER_LEVEL 200
 #define MAX_LEVEL 50
 enum { A_FIRST, A_HS10, A_HS100, A_K100, A_K1000, A_STREAK5, A_STREAK10, A_KNIFE5, A_WAVE5, A_WAVE10, A_GUNGAME, A_LVL10, A_LVL25, A_COUNT }
@@ -97,7 +100,7 @@ new const MaxAmmo[31] = { 0, 52, 0, 90, 1, 32, 1, 100, 90, 1, 120, 100, 100, 90,
 
 /* ranking salvo em configs/megamod_rank.txt */
 enum { RK_KILLS, RK_DEATHS, RK_HS, RK_BESTKILLS, RK_BESTSTREAK, RK_XP, RK_ACH, RK_KNIFE, RK_WAVE, RK_SURV, RK_COUNT }
-new g_rk[RK_COUNT], g_rankfile[128]
+new g_rk[33][RK_COUNT], g_rankfile[33][160] // um progresso por jogador; o dono do jogo usa megamod_rank.txt
 
 /* nomes/armas dos bots em configs/megamod_bots.txt */
 #define MAX_BOTNAMES 32
@@ -106,18 +109,22 @@ new g_botWeapon[33][24]
 
 /* Sons de anuncio: se existir cstrike/sound/megamod/<nome>.wav ele e usado;
    senao toca o som alternativo que ja vem no jogo. */
-enum { S_HEADSHOT, S_FIRSTBLOOD, S_HUMILIATION, S_DOUBLE, S_TRIPLE, S_MULTI, S_ULTRA, S_MONSTER, S_GODLIKE, S_COUNT }
-new const SndFile[S_COUNT][] = { "headshot", "firstblood", "humiliation", "doublekill", "triplekill", "multikill", "ultrakill", "monsterkill", "godlike" }
+enum { S_HEADSHOT, S_FIRSTBLOOD, S_HUMILIATION, S_DOUBLE, S_TRIPLE, S_MULTI, S_ULTRA, S_MONSTER, S_GODLIKE,
+	S_UNSTOPPABLE, S_RAMPAGE, S_DOMINATING, S_HOLYSHIT, S_WICKED, S_LUDICROUS, S_PREPARE, S_PAYBACK, S_COUNT }
+new const SndFile[S_COUNT][] = { "headshot", "firstblood", "humiliation", "doublekill", "triplekill", "multikill", "ultrakill", "monsterkill", "godlike",
+	"unstoppable", "rampage", "dominating", "holyshit", "wickedsick", "ludicrouskill", "prepare", "payback" }
 new const SndFallback[S_COUNT][] = {
 	"radio/bot/cooked/impressive", "radio/bot/killed_him", "vox/(p80) kill",
-	"vox/two kill", "vox/three kill", "vox/four kill", "vox/five kill", "vox/six kill", "vox/seven kill"
+	"vox/two kill", "vox/three kill", "vox/four kill", "vox/five kill", "vox/six kill", "vox/seven kill",
+	"vox/seven kill", "vox/seven kill", "vox/seven kill", "vox/seven kill", "vox/seven kill", "vox/seven kill", "", ""
 }
+new g_lastKiller[33] // quem te matou por ultimo (anuncio de revanche)
 new bool:g_hasSnd[S_COUNT], bool:g_firstBlood
 
 play_announce(snd)
 {
 	if (g_hasSnd[snd]) client_cmd(0, "spk ^"megamod/%s^"", SndFile[snd])
-	else client_cmd(0, "spk ^"%s^"", SndFallback[snd])
+	else if (SndFallback[snd][0]) client_cmd(0, "spk ^"%s^"", SndFallback[snd])
 }
 
 public plugin_precache()
@@ -160,6 +167,9 @@ public plugin_init()
 	register_cvar("mm_level", "1")
 	register_cvar("mm_mode", "0")
 	register_cvar("mm_respawn", "0")
+	register_cvar("mm_wave", "1")
+	register_srvcmd("mm_save_all", "srv_save_all")
+	register_srvcmd("mm_reload_all", "srv_reload_all")
 	register_srvcmd("mm_addxp", "srv_addxp")
 	register_srvcmd("mm_addpoints", "srv_addpoints")
 	register_srvcmd("mm_setdiff", "srv_setdiff")
@@ -232,6 +242,17 @@ public plugin_cfg()
 {
 	get_configsdir(g_cfgfile, charsmax(g_cfgfile))
 	add(g_cfgfile, charsmax(g_cfgfile), "/megamod_save.txt")
+	load_settings()
+	load_botnames()
+	load_maps()
+	set_cvar_num("mm_mode", g_mode)
+	auto_mode_for_map()
+	apply_server_settings()
+	train_load()
+}
+
+load_settings()
+{
 	for (new f = 0; f < Feat; f++) g_on[f] = FeatDefault[f]
 
 	// formato: "<modo> <dificuldade> <f0><f1>...<fN>" (ex: 0 1 11101...)
@@ -248,14 +269,6 @@ public plugin_cfg()
 		new len = strlen(sbits)
 		for (new f = 0; f < Feat && f < len; f++) g_on[f] = (sbits[f] == '1')
 	}
-	load_rank()
-	set_cvar_num("mm_level", player_level())
-	load_botnames()
-	load_maps()
-	set_cvar_num("mm_mode", g_mode)
-	auto_mode_for_map()
-	apply_server_settings()
-	train_load()
 }
 
 save_settings()
@@ -273,9 +286,9 @@ apply_server_settings()
 {
 	set_cvar_num("mm_respawn", respawn_active() ? 1 : 0) // lido pelo Extras (duelo de faca)
 	server_cmd("bot_stop %d", (g_on[F_FREEZEBOTS] || g_mode == M_AIMTRAIN) ? 1 : 0)
-	new bool:bal = g_on[F_BALANCE] && g_mode != M_ZOMBIE && g_mode != M_ONEVSALL && g_mode != M_WAVES && g_mode != M_AIMTRAIN && g_mode != M_DEATHRUN && g_mode != M_SURVIVAL // no zumbi os times sao desiguais de proposito
+	new bool:bal = g_on[F_BALANCE] && g_mode != M_ZOMBIE && g_mode != M_ONEVSALL && g_mode != M_WAVES && g_mode != M_AIMTRAIN && g_mode != M_DEATHRUN && g_mode != M_SURVIVAL && g_mode != M_BR && g_mode != M_PROPS // no zumbi os times sao desiguais de proposito
 	server_cmd("mp_autoteambalance %d;mp_limitteams %d", bal ? 1 : 0, bal ? 1 : 2)
-	if (g_mode == M_ZOMBIE || g_mode == M_ONEVSALL || g_mode == M_WAVES || g_mode == M_AIMTRAIN || g_mode == M_DEATHRUN || g_mode == M_SURVIVAL) server_cmd("mp_limitteams 0")
+	if (g_mode == M_ZOMBIE || g_mode == M_ONEVSALL || g_mode == M_WAVES || g_mode == M_AIMTRAIN || g_mode == M_DEATHRUN || g_mode == M_SURVIVAL || g_mode == M_BR || g_mode == M_PROPS) server_cmd("mp_limitteams 0")
 	server_cmd("mp_buytime %s", g_on[F_MONEY] ? "99" : "1.5")
 	if (pev_valid(g_buyzone))
 	{
@@ -859,11 +872,15 @@ set_mode(m)
 		else
 			client_print_color(0, print_team_default, "^4[MegaMod]^1 Zumbis = time ^3TR^1. Para ser zumbi, use ^3/tr")
 	}
-	g_wave = 1
+	set_wave(1)
+	arrayset(g_tgg, 0, 2); arrayset(g_tggK, 0, 2)
 	switch (g_mode)
 	{
 		case M_WAVES:    client_print_color(0, print_team_default, "^4[MegaMod]^1 Voce (CT) contra ondas de bots zumbis. Cada onda vencida deixa os zumbis mais fortes. Use ^3/loja")
 		case M_AIMTRAIN: client_print_color(0, print_team_default, "^4[MegaMod]^1 Bots parados. Mate o mais rapido que puder; o tempo por kill aparece na tela.")
+		case M_TEAMGG:   client_print_color(0, print_team_default, "^4[MegaMod]^1 A cada %d kills do time, todos trocam de arma. Vence o time que passar por todas.", TGG_KILLS)
+		case M_BR:       client_print_color(0, print_team_default, "^4[MegaMod]^1 Pegue armas pelo mapa e fique dentro da zona. So um sobrevive!")
+		case M_PROPS:    client_print_color(0, print_team_default, "^4[MegaMod]^1 TRs viram objetos e se escondem. CTs cacam: cada tiro errado tira vida.")
 		case M_DEATHRUN: client_print_color(0, print_team_default, "^4[MegaMod]^1 Use num mapa deathrun_ (/menu > Mapas). 1 TR ativa as armadilhas, CTs correm.")
 	}
 	server_cmd("sv_restart 2")
@@ -913,7 +930,8 @@ public cmd_console_help(id)
 	console_print(id, "Jogo: mm_tr mm_ct mm_bots [N] mm_restart mm_god mm_noclip mm_tracantes")
 	console_print(id, "Progresso: mm_loja mm_rank mm_nivel mm_conquistas mm_missoes mm_semanal")
 	console_print(id, "           mm_patente mm_prestigio mm_historico mm_placar mm_torneio")
-	console_print(id, "Outros: mm_heroi mm_crosshair mm_armas mm_replay")
+	console_print(id, "Outros: mm_heroi mm_crosshair mm_armas mm_replay mm_skins")
+	console_print(id, "Pro: mm_pro mm_perfil [nome] mm_ataque mm_maestria mm_granadas mm_voltar mm_nota mm_backup mm_restaurar")
 	console_print(id, "Em uma tecla: bind F5 mm_loja")
 	return PLUGIN_HANDLED
 }
@@ -927,7 +945,7 @@ run_command(id, const args[])
 	if (equali(args, "/rank")) { show_rank(id); return PLUGIN_HANDLED; }
 	if (equali(args, "/loja") || equali(args, "/shop")) { cmd_shop(id); return PLUGIN_HANDLED; }
 	if (equali(args, "/conquistas")) { show_achievements(id); return PLUGIN_HANDLED; }
-	if (equali(args, "/nivel")) { client_print_color(id, print_team_default, "^4[Nivel]^1 Nivel ^4%d^1 - XP ^4%d^1 (proximo nivel em %d XP) - pontos da loja: ^4%d", player_level(), g_rk[RK_XP], XP_PER_LEVEL - g_rk[RK_XP] % XP_PER_LEVEL, g_points[id]); return PLUGIN_HANDLED; }
+	if (equali(args, "/nivel")) { client_print_color(id, print_team_default, "^4[Nivel]^1 Nivel ^4%d^1 - XP ^4%d^1 (proximo nivel em %d XP) - pontos da loja: ^4%d", player_level(id), g_rk[id][RK_XP], XP_PER_LEVEL - g_rk[id][RK_XP] % XP_PER_LEVEL, g_points[id]); return PLUGIN_HANDLED; }
 	if (equali(args, "/tracantes")) { g_on[F_TRACER] = g_on[F_TRACER] ? false : true; save_settings(); client_print_color(id, print_team_default, "^4[MegaMod]^1 Balas tracantes: %s", g_on[F_TRACER] ? "^4ON" : "^3OFF"); return PLUGIN_HANDLED; }
 	if (equali(args, "/ajuda") || equali(args, "/help")) { show_help(id); return PLUGIN_HANDLED; }
 	if (equali(args, "/tr") || equali(args, "/virarzumbi")) { force_team(id, CS_TEAM_T); return PLUGIN_HANDLED; }
@@ -1076,42 +1094,97 @@ death_summary(victim, killer)
 
 /* ---------------- Ranking ---------------- */
 
-load_rank()
+/* dono do jogo (servidor local): e sempre o jogador 1 e mantem o arquivo de sempre */
+bool:is_host(id) { return id == 1 && !is_dedicated_server(); }
+
+/* convidados de LAN: configs/megamod_jogadores/<id ou nome>.txt */
+load_rank(id)
 {
-	get_configsdir(g_rankfile, charsmax(g_rankfile))
-	add(g_rankfile, charsmax(g_rankfile), "/megamod_rank.txt")
-	new fp = fopen(g_rankfile, "rt")
-	if (!fp) return
-	new line[256], tok[16]
-	fgets(fp, line, charsmax(line))
-	fclose(fp)
-	trim(line)
-	// campos separados por espaco; arquivos antigos com menos campos continuam validos
-	for (new i = 0; i < RK_COUNT && line[0]; i++)
+	arrayset(g_rk[id], 0, RK_COUNT)
+	new dir[128]; get_configsdir(dir, charsmax(dir))
+	if (is_host(id)) formatex(g_rankfile[id], 159, "%s/megamod_rank.txt", dir)
+	else
 	{
-		strtok2(line, tok, charsmax(tok), line, charsmax(line), ' ', TRIM_FULL)
-		g_rk[i] = str_to_num(tok)
+		new key[40]
+		get_user_authid(id, key, charsmax(key))
+		// sem Steam todo mundo pode ter o mesmo id: nesse caso vale o nome
+		if (!key[0] || containi(key, "LAN") != -1 || containi(key, "PENDING") != -1 || containi(key, "UNKNOWN") != -1) get_user_name(id, key, charsmax(key))
+		for (new i = 0; key[i]; i++) if (!isalnum(key[i])) key[i] = '_'
+		formatex(g_rankfile[id], 159, "%s/megamod_jogadores", dir)
+		if (!dir_exists(g_rankfile[id])) mkdir(g_rankfile[id])
+		formatex(g_rankfile[id], 159, "%s/megamod_jogadores/%s.txt", dir, key)
 	}
+	new fp = fopen(g_rankfile[id], "rt")
+	if (fp)
+	{
+		new line[256], tok[16]
+		fgets(fp, line, charsmax(line))
+		fclose(fp)
+		trim(line)
+		// campos separados por espaco; arquivos antigos com menos campos continuam validos
+		for (new i = 0; i < RK_COUNT && line[0]; i++)
+		{
+			strtok2(line, tok, charsmax(tok), line, charsmax(line), ' ', TRIM_FULL)
+			g_rk[id][i] = str_to_num(tok)
+		}
+	}
+	publish_level(id)
 }
 
-save_rank()
+save_rank(id)
 {
-	new fp = fopen(g_rankfile, "wt")
+	if (is_user_bot(id) || !g_rankfile[id][0]) return
+	new fp = fopen(g_rankfile[id], "wt")
 	if (!fp) return
-	for (new i = 0; i < RK_COUNT; i++) fprintf(fp, "%d ", g_rk[i])
+	for (new i = 0; i < RK_COUNT; i++) fprintf(fp, "%d ", g_rk[id][i])
 	fputs(fp, "^n")
 	fclose(fp)
+}
+
+/* a cvar guarda o nivel do dono do jogo (usada para bots e chefoes) */
+publish_level(id) { if (is_host(id)) set_cvar_num("mm_level", player_level(id)); }
+
+public plugin_natives()
+{
+	register_native("mm_get_level", "nat_level")
+	register_native("mm_player_file", "nat_player_file")
+}
+
+/* mm_player_file(id, sufixo, saida, tamanho): arquivo de progresso deste jogador para outros plugins */
+public nat_player_file(plugin, params)
+{
+	new id = get_param(1), suffix[24], path[160]
+	get_string(2, suffix, charsmax(suffix))
+	if (id < 1 || id > 32 || !g_rankfile[id][0]) return 0
+	if (is_host(id))
+	{
+		get_configsdir(path, charsmax(path))
+		format(path, charsmax(path), "%s/megamod_%s.txt", path, suffix)
+	}
+	else
+	{
+		copy(path, charsmax(path), g_rankfile[id])
+		path[strlen(path) - 4] = 0
+		format(path, charsmax(path), "%s_%s.txt", path, suffix)
+	}
+	set_string(3, path, get_param(4))
+	return 1
+}
+public nat_level(plugin, params)
+{
+	new id = get_param(1)
+	return (id >= 1 && id <= 32) ? player_level(id) : 1
 }
 
 show_rank(id)
 {
 	new kd[16]
-	formatex(kd, charsmax(kd), "%.2f", g_rk[RK_DEATHS] ? float(g_rk[RK_KILLS]) / float(g_rk[RK_DEATHS]) : float(g_rk[RK_KILLS]))
-	new hsp = g_rk[RK_KILLS] ? g_rk[RK_HS] * 100 / g_rk[RK_KILLS] : 0
+	formatex(kd, charsmax(kd), "%.2f", g_rk[id][RK_DEATHS] ? float(g_rk[id][RK_KILLS]) / float(g_rk[id][RK_DEATHS]) : float(g_rk[id][RK_KILLS]))
+	new hsp = g_rk[id][RK_KILLS] ? g_rk[id][RK_HS] * 100 / g_rk[id][RK_KILLS] : 0
 	client_print_color(id, print_team_default, "^4[Ranking]^1 Total: ^4%d^1 kills, ^4%d^1 mortes, K/D ^4%s^1, headshots ^4%d^1 (^4%d%%^1)",
-		g_rk[RK_KILLS], g_rk[RK_DEATHS], kd, g_rk[RK_HS], hsp)
+		g_rk[id][RK_KILLS], g_rk[id][RK_DEATHS], kd, g_rk[id][RK_HS], hsp)
 	client_print_color(id, print_team_default, "^4[Ranking]^1 Recordes: mais kills numa partida ^4%d^1, maior sequencia ^4%d^1",
-		g_rk[RK_BESTKILLS], g_rk[RK_BESTSTREAK])
+		g_rk[id][RK_BESTKILLS], g_rk[id][RK_BESTSTREAK])
 	if (!g_on[F_RANK]) client_print_color(id, print_team_default, "^4[Ranking]^1 (gravacao desligada no /menu > Tela)")
 }
 
@@ -1177,7 +1250,9 @@ public client_putinserver(id)
 	g_boostEnd[id] = g_ddEnd[id] = 0.0
 	g_botWeapon[id][0] = 0
 	g_frozen[id] = false
-	if (is_user_bot(id)) set_task(0.5, "name_bot", id)
+	g_lastKiller[id] = 0
+	if (is_user_bot(id)) { arrayset(g_rk[id], 0, RK_COUNT); g_rankfile[id][0] = 0; set_task(0.5, "name_bot", id); }
+	else load_rank(id)
 	g_kills[id] = g_deaths[id] = g_hs[id] = g_shots[id] = g_hits[id] = g_streak[id] = g_gg[id] = 0
 }
 
@@ -1214,7 +1289,8 @@ give_full(id, const wname[])
 
 bool:respawn_active()
 {
-	return g_on[F_RESPAWN] || g_mode == M_RANDOM || g_mode == M_GUNGAME || g_mode == M_AIMTRAIN || g_mode == M_PAINTBALL
+	if (g_mode == M_BR || g_mode == M_PROPS) return false // nestes modos morreu, saiu
+	return g_on[F_RESPAWN] || g_mode == M_RANDOM || g_mode == M_GUNGAME || g_mode == M_AIMTRAIN || g_mode == M_PAINTBALL || g_mode == M_TEAMGG
 }
 
 bool:keep_active(id)
@@ -1270,7 +1346,7 @@ public give_mode_weapons(id)
 	if (!restore_weapons(id)) give_default_weapons(id)
 
 	// bonus de vida por nivel (so humanos)
-	if (!is_user_bot(id) && level_hp_bonus() > 0) set_user_health(id, get_user_health(id) + level_hp_bonus())
+	if (!is_user_bot(id) && level_hp_bonus(id) > 0) set_user_health(id, get_user_health(id) + level_hp_bonus(id))
 }
 
 give_default_weapons(id)
@@ -1379,6 +1455,20 @@ give_default_weapons(id)
 				cs_set_user_armor(id, 100, CS_ARMOR_VESTHELM)
 			}
 		}
+		case M_TEAMGG: {
+			strip_user_weapons(id); give_item(id, "weapon_knife")
+			new t = _:cs_get_user_team(id) - 1
+			if (t == 0 || t == 1) { if (!equal(GG_WEAPONS[g_tgg[t]], "weapon_knife")) give_full(id, GG_WEAPONS[g_tgg[t]]); }
+		}
+		case M_BR: {
+			// comeca quase sem nada: as armas estao espalhadas pelo mapa (megamod_modos)
+			strip_user_weapons(id); give_item(id, "weapon_knife")
+			give_item(id, "weapon_glock18"); cs_set_user_bpammo(id, CSW_GLOCK18, 40)
+		}
+		case M_PROPS: {
+			strip_user_weapons(id); give_item(id, "weapon_knife")
+			if (cs_get_user_team(id) == CS_TEAM_CT) { give_full(id, "weapon_mp5navy"); give_full(id, "weapon_deagle"); }
+		}
 		case M_PAINTBALL: {
 			strip_user_weapons(id); give_item(id, "weapon_knife")
 			give_full(id, "weapon_mp5navy")
@@ -1437,14 +1527,14 @@ public fw_Killed(victim, attacker, shouldgib)
 	g_streak[victim] = 0
 	unfreeze(victim)
 	if (g_on[F_KILLINFO] && !is_user_bot(victim)) death_summary(victim, attacker)
-	if (g_on[F_RANK] && !is_user_bot(victim)) { g_rk[RK_DEATHS]++; save_rank(); }
+	if (g_on[F_RANK] && !is_user_bot(victim)) { g_rk[victim][RK_DEATHS]++; save_rank(victim); }
 	if (g_on[F_RANK] && attacker >= 1 && attacker <= 32 && attacker != victim && is_user_connected(attacker) && !is_user_bot(attacker))
 	{
-		g_rk[RK_KILLS]++
-		if (get_pdata_int(victim, 75, 5) == HIT_HEAD) g_rk[RK_HS]++
-		if (g_kills[attacker] + 1 > g_rk[RK_BESTKILLS]) g_rk[RK_BESTKILLS] = g_kills[attacker] + 1
-		if (g_streak[attacker] + 1 > g_rk[RK_BESTSTREAK]) g_rk[RK_BESTSTREAK] = g_streak[attacker] + 1
-		save_rank()
+		g_rk[attacker][RK_KILLS]++
+		if (get_pdata_int(victim, 75, 5) == HIT_HEAD) g_rk[attacker][RK_HS]++
+		if (g_kills[attacker] + 1 > g_rk[attacker][RK_BESTKILLS]) g_rk[attacker][RK_BESTKILLS] = g_kills[attacker] + 1
+		if (g_streak[attacker] + 1 > g_rk[attacker][RK_BESTSTREAK]) g_rk[attacker][RK_BESTSTREAK] = g_streak[attacker] + 1
+		save_rank(attacker)
 	}
 	on_kill_extras(victim, attacker)
 
@@ -1476,11 +1566,36 @@ public fw_Killed(victim, attacker, shouldgib)
 			arrayset(g_gg, 0, sizeof g_gg)
 			server_cmd("sv_restart 4")
 		}
-		else if (is_user_alive(attacker)) give_mode_weapons(attacker)
+		else if (is_user_alive(attacker)) give_default_weapons(attacker)
 	}
+	if (g_mode == M_TEAMGG) team_gungame(attacker, victim)
 
 	if (g_on[F_STREAK]) announce_streak(attacker)
 }
+
+/* Gun Game em time: cada 3 kills do time, todos passam para a proxima arma */
+team_gungame(attacker, victim)
+{
+	new t = _:cs_get_user_team(attacker) - 1
+	if (t < 0 || t > 1 || cs_get_user_team(attacker) == cs_get_user_team(victim)) return
+	if (++g_tggK[t] < TGG_KILLS) return
+	g_tggK[t] = 0
+	new players[32], n; get_players(players, n)
+	if (++g_tgg[t] >= sizeof GG_WEAPONS)
+	{
+		set_dhudmessage(255, 215, 0, -1.0, 0.3, 0, 0.0, 4.0)
+		show_dhudmessage(0, "%s VENCERAM O GUN GAME!", t ? "CTs" : "TERRORISTAS")
+		for (new i = 0; i < n; i++) if (!is_user_bot(players[i]) && _:cs_get_user_team(players[i]) - 1 == t) server_cmd("mm_addxp 200 %d", players[i])
+		arrayset(g_tgg, 0, 2); arrayset(g_tggK, 0, 2)
+		server_cmd("sv_restart 4")
+		return
+	}
+	new w[32]; copy(w, charsmax(w), GG_WEAPONS[g_tgg[t]][7]); strtoupper(w)
+	client_print(0, print_center, "%s subiram: %s (%d/%d)", t ? "CTs" : "TRs", w, g_tgg[t] + 1, sizeof GG_WEAPONS)
+	for (new i = 0; i < n; i++) if (is_user_alive(players[i]) && _:cs_get_user_team(players[i]) - 1 == t) give_default_weapons(players[i])
+}
+
+set_wave(n) { g_wave = n; set_cvar_num("mm_wave", n); } // lida pelo megamod_modos (chefes)
 
 public do_respawn(id)
 {
@@ -1494,8 +1609,22 @@ announce_streak(id)
 	static const msgs[][] = { "", "", "DOUBLE KILL!", "TRIPLE KILL!", "MULTI KILL!", "ULTRA KILL!", "MONSTER KILL!", "GODLIKE!" }
 	new s = g_streak[id]
 	if (s < 2) return
-	new k = min(s, sizeof msgs - 1)
 	new name[32]; get_user_name(id, name, charsmax(name))
+	if (s > 7)
+	{
+		// sequencias longas: um anuncio por marco, para nao virar barulho
+		static const marks[] = { 8, 9, 10, 12, 15, 20 }
+		static const big[][] = { "UNSTOPPABLE!", "RAMPAGE!", "DOMINATING!", "HOLY SHIT!", "WICKED SICK!", "LUDICROUS KILL!" }
+		for (new i = 0; i < sizeof marks; i++)
+		{
+			if (s != marks[i]) continue
+			set_dhudmessage(255, 0, 80, -1.0, 0.25, 0, 0.0, 2.5)
+			show_dhudmessage(0, "%s: %s (%d)", name, big[i], s)
+			play_announce(S_UNSTOPPABLE + i)
+		}
+		return
+	}
+	new k = min(s, sizeof msgs - 1)
 	set_dhudmessage(255, 80, 0, -1.0, 0.25, 0, 0.0, 2.0)
 	show_dhudmessage(0, "%s: %s", name, msgs[k])
 	play_announce(S_DOUBLE + k - 2)
@@ -1504,6 +1633,7 @@ announce_streak(id)
 public ev_roundstart()
 {
 	g_firstBlood = false
+	if (g_on[F_STREAK]) play_announce(S_PREPARE)
 	if (g_mode == M_HNS)
 	{
 		// esconde-esconde: CTs ficam cegos e parados 10 s enquanto os TRs se escondem
@@ -1690,6 +1820,13 @@ public ev_death()
 			show_dhudmessage(0, "%s: FIRST BLOOD!", kname)
 			play_announce(S_FIRSTBLOOD)
 		}
+		else if (!is_user_bot(killer) && g_lastKiller[killer] == victim)
+		{
+			set_dhudmessage(255, 160, 0, -1.0, 0.25, 0, 0.0, 1.5)
+			show_dhudmessage(0, "%s: REVANCHE!", kname)
+			play_announce(S_PAYBACK)
+			g_lastKiller[killer] = 0
+		}
 		else if (equal(wname, "knife"))
 		{
 			set_dhudmessage(255, 120, 255, -1.0, 0.25, 0, 0.0, 2.0)
@@ -1704,6 +1841,7 @@ public ev_death()
 		}
 	}
 	g_firstBlood = true
+	g_lastKiller[victim] = killer
 
 	if (!g_on[F_CHAT] || is_user_bot(killer)) return
 	get_user_name(victim, vname, charsmax(vname))
@@ -1747,14 +1885,16 @@ public task_info()
 				g_kills[id], g_deaths[id], g_hs[id], acc, g_streak[id])
 			if (g_mode == M_GUNGAME)
 				len += formatex(text[len], charsmax(text) - len, "Gun Game: nivel %d/%d^n", g_gg[id] + 1, sizeof GG_WEAPONS)
+			if (g_mode == M_TEAMGG)
+				for (new t = 0; t < 2; t++) len += formatex(text[len], charsmax(text) - len, "%s: arma %d/%d (%d/%d kills)^n", t ? "CT" : "TR", g_tgg[t] + 1, sizeof GG_WEAPONS, g_tggK[t], TGG_KILLS)
 			if (g_on[F_LEVELS] && !is_user_bot(id))
-				len += formatex(text[len], charsmax(text) - len, "Nivel %d  XP %d/%d^n", player_level(), g_rk[RK_XP] % XP_PER_LEVEL, XP_PER_LEVEL)
+				len += formatex(text[len], charsmax(text) - len, "Nivel %d  XP %d/%d^n", player_level(id), g_rk[id][RK_XP] % XP_PER_LEVEL, XP_PER_LEVEL)
 			if (g_on[F_SHOP])
 				len += formatex(text[len], charsmax(text) - len, "Pontos: %d (/loja)^n", g_points[id])
 			if (g_mode == M_WAVES)
-				len += formatex(text[len], charsmax(text) - len, "ONDA %d  (recorde %d)^n", g_wave, g_rk[RK_WAVE])
+				len += formatex(text[len], charsmax(text) - len, "ONDA %d  (recorde %d)^n", g_wave, g_rk[id][RK_WAVE])
 			if (g_mode == M_SURVIVAL)
-				len += formatex(text[len], charsmax(text) - len, "Sobrevivencia: rodada %d  (recorde %d)^n", g_surv + 1, g_rk[RK_SURV])
+				len += formatex(text[len], charsmax(text) - len, "Sobrevivencia: rodada %d  (recorde %d)^n", g_surv + 1, g_rk[id][RK_SURV])
 			if (g_mode == M_AIMTRAIN && g_aimStart > 0.0)
 			{
 				new Float:el = now - g_aimStart
@@ -1821,7 +1961,7 @@ public task_list()
 
 
 
-player_level() { return min(1 + g_rk[RK_XP] / XP_PER_LEVEL, MAX_LEVEL); }
+player_level(id) { return min(1 + g_rk[id][RK_XP] / XP_PER_LEVEL, MAX_LEVEL); }
 
 /* ---------- conquistas (bits em g_rk[RK_ACH]) ---------- */
 new const AchName[A_COUNT][] = {
@@ -1832,9 +1972,9 @@ new const AchName[A_COUNT][] = {
 
 unlock(id, a)
 {
-	if (!g_on[F_ACHIEV] || (g_rk[RK_ACH] & (1 << a))) return
-	g_rk[RK_ACH] |= (1 << a)
-	save_rank()
+	if (!g_on[F_ACHIEV] || (g_rk[id][RK_ACH] & (1 << a))) return
+	g_rk[id][RK_ACH] |= (1 << a)
+	save_rank(id)
 	set_dhudmessage(255, 215, 0, -1.0, 0.18, 0, 0.0, 4.0)
 	show_dhudmessage(id, "CONQUISTA DESBLOQUEADA!^n%s", AchName[a])
 	client_print_color(id, print_team_default, "^4[Conquista]^1 Desbloqueada: ^3%s", AchName[a])
@@ -1843,26 +1983,26 @@ unlock(id, a)
 
 check_achievements(id)
 {
-	if (g_rk[RK_KILLS] >= 1) unlock(id, A_FIRST)
-	if (g_rk[RK_HS] >= 10) unlock(id, A_HS10)
-	if (g_rk[RK_HS] >= 100) unlock(id, A_HS100)
-	if (g_rk[RK_KILLS] >= 100) unlock(id, A_K100)
-	if (g_rk[RK_KILLS] >= 1000) unlock(id, A_K1000)
+	if (g_rk[id][RK_KILLS] >= 1) unlock(id, A_FIRST)
+	if (g_rk[id][RK_HS] >= 10) unlock(id, A_HS10)
+	if (g_rk[id][RK_HS] >= 100) unlock(id, A_HS100)
+	if (g_rk[id][RK_KILLS] >= 100) unlock(id, A_K100)
+	if (g_rk[id][RK_KILLS] >= 1000) unlock(id, A_K1000)
 	if (g_streak[id] + 1 >= 5) unlock(id, A_STREAK5)
 	if (g_streak[id] + 1 >= 10) unlock(id, A_STREAK10)
-	if (g_rk[RK_KNIFE] >= 5) unlock(id, A_KNIFE5)
-	if (player_level() >= 10) unlock(id, A_LVL10)
-	if (player_level() >= 25) unlock(id, A_LVL25)
+	if (g_rk[id][RK_KNIFE] >= 5) unlock(id, A_KNIFE5)
+	if (player_level(id) >= 10) unlock(id, A_LVL10)
+	if (player_level(id) >= 25) unlock(id, A_LVL25)
 }
 
 show_achievements(id)
 {
 	new got
-	for (new a = 0; a < A_COUNT; a++) if (g_rk[RK_ACH] & (1 << a)) got++
+	for (new a = 0; a < A_COUNT; a++) if (g_rk[id][RK_ACH] & (1 << a)) got++
 	client_print_color(id, print_team_default, "^4[Conquistas]^1 %d de %d desbloqueadas (lista no console, tecla ~)", got, A_COUNT)
 	console_print(id, "===== CONQUISTAS MegaMod =====")
 	for (new a = 0; a < A_COUNT; a++)
-		console_print(id, "[%s] %s", (g_rk[RK_ACH] & (1 << a)) ? "X" : " ", AchName[a])
+		console_print(id, "[%s] %s", (g_rk[id][RK_ACH] & (1 << a)) ? "X" : " ", AchName[a])
 	show_motd_list(id)
 }
 
@@ -1872,8 +2012,8 @@ show_motd_list(id)
 	len = formatex(motd, charsmax(motd), "<body style=^"background:#111;color:#eee;font-family:Arial^"><h2>Conquistas</h2>")
 	for (new a = 0; a < A_COUNT; a++)
 		len += formatex(motd[len], charsmax(motd) - len, "<p style=^"color:%s^">%s %s</p>",
-			(g_rk[RK_ACH] & (1 << a)) ? "#7f7" : "#777", (g_rk[RK_ACH] & (1 << a)) ? "&#10004;" : "&#9744;", AchName[a])
-	len += formatex(motd[len], charsmax(motd) - len, "<p>Nivel %d - XP %d</p></body>", player_level(), g_rk[RK_XP])
+			(g_rk[id][RK_ACH] & (1 << a)) ? "#7f7" : "#777", (g_rk[id][RK_ACH] & (1 << a)) ? "&#10004;" : "&#9744;", AchName[a])
+	len += formatex(motd[len], charsmax(motd) - len, "<p>Nivel %d - XP %d</p></body>", player_level(id), g_rk[id][RK_XP])
 	show_motd(id, motd, "Conquistas")
 }
 
@@ -1893,17 +2033,17 @@ on_kill_extras(victim, attacker)
 			g_points[attacker] += p
 			client_print(attacker, print_center, "+%d ponto%s (total %d) - /loja", p, p > 1 ? "s" : "", g_points[attacker])
 		}
-		if (knife) { g_rk[RK_KNIFE]++; save_rank(); }
+		if (knife) { g_rk[attacker][RK_KNIFE]++; save_rank(attacker); }
 		if (g_on[F_LEVELS])
 		{
-			new old = player_level()
-			g_rk[RK_XP] += 10 + (hs ? 5 : 0) + (knife ? 10 : 0)
-			set_cvar_num("mm_level", player_level())
-			save_rank()
-			if (player_level() > old)
+			new old = player_level(attacker)
+			g_rk[attacker][RK_XP] += 10 + (hs ? 5 : 0) + (knife ? 10 : 0)
+			publish_level(attacker)
+			save_rank(attacker)
+			if (player_level(attacker) > old)
 			{
 				set_dhudmessage(0, 200, 255, -1.0, 0.22, 0, 0.0, 3.0)
-				show_dhudmessage(attacker, "SUBIU DE NIVEL! Nivel %d^n(+%d de vida ao renascer)", player_level(), level_hp_bonus())
+				show_dhudmessage(attacker, "SUBIU DE NIVEL! Nivel %d^n(+%d de vida ao renascer)", player_level(attacker), level_hp_bonus(attacker))
 				client_cmd(attacker, "spk ^"vox/(p120) level^"")
 			}
 		}
@@ -1914,7 +2054,7 @@ on_kill_extras(victim, attacker)
 	if (g_on[F_BOTCHAT]) bot_talk(victim, attacker)
 }
 
-level_hp_bonus() { return g_on[F_LEVELS] ? min((player_level() - 1) * 2, 50) : 0; }
+level_hp_bonus(id) { return g_on[F_LEVELS] ? min((player_level(id) - 1) * 2, 50) : 0; }
 
 /* ---------- chat dos bots ---------- */
 bot_talk(victim, attacker)
@@ -1969,6 +2109,7 @@ public shop_handler(id, menu, item)
 	new s = str_to_num(info)
 	if (g_points[id] < ShopCost[s]) { client_print_color(id, print_team_default, "^4[Loja]^1 Pontos insuficientes (precisa de ^3%d^1). Ganhe matando: +1, headshot +2.", ShopCost[s]); return PLUGIN_HANDLED; }
 	new bool:alive = bool:is_user_alive(id)
+	if (s == SH_RESPAWN && (g_mode == M_BR || g_mode == M_PROPS)) { client_print_color(id, print_team_default, "^4[Loja]^1 Neste modo nao da para renascer."); return PLUGIN_HANDLED; }
 	if (s == SH_RESPAWN ? alive : !alive) { client_print_color(id, print_team_default, "^4[Loja]^1 %s", alive ? "Voce ja esta vivo." : "So da para usar vivo."); return PLUGIN_HANDLED; }
 
 	new Float:now = get_gametime()
@@ -1995,11 +2136,11 @@ public reset_render(tid)  { new id = tid - 5000; if (is_user_alive(id)) set_user
 public ev_ctwin()
 {
 	if (g_mode != M_WAVES) return
-	g_wave++
+	set_wave(g_wave + 1)
 	new players[32], n; get_players(players, n, "ch")
 	for (new i = 0; i < n; i++)
 	{
-		if (g_wave - 1 > g_rk[RK_WAVE]) { g_rk[RK_WAVE] = g_wave - 1; save_rank(); }
+		if (!is_user_bot(players[i]) && g_wave - 1 > g_rk[players[i]][RK_WAVE]) { g_rk[players[i]][RK_WAVE] = g_wave - 1; save_rank(players[i]); }
 		if (g_wave - 1 >= 5) unlock(players[i], A_WAVE5)
 		if (g_wave - 1 >= 10) unlock(players[i], A_WAVE10)
 		if (g_on[F_SHOP]) g_points[players[i]] += 3
@@ -2012,8 +2153,9 @@ public ev_twin()
 {
 	if (g_mode != M_WAVES) return
 	set_dhudmessage(255, 0, 0, -1.0, 0.25, 0, 0.0, 5.0)
-	show_dhudmessage(0, "OS ZUMBIS VENCERAM NA ONDA %d^nRecorde: onda %d - recomecando da onda 1", g_wave, max(g_rk[RK_WAVE], g_wave - 1))
-	g_wave = 1
+	new pl[32], n; get_players(pl, n, "ch")
+	for (new i = 0; i < n; i++) show_dhudmessage(pl[i], "OS ZUMBIS VENCERAM NA ONDA %d^nRecorde: onda %d - recomecando da onda 1", g_wave, max(g_rk[pl[i]][RK_WAVE], g_wave - 1))
+	set_wave(1)
 }
 
 wave_zombie(id)
@@ -2049,18 +2191,35 @@ public deathrun_teams()
 /* ======================================================================
    API para os outros plugins (megamod_plus): dar XP e pontos
    ====================================================================== */
+/* mm_addxp <n> [id] : sem id, vale para todos os humanos */
 public srv_addxp()
 {
-	new a[16]; read_argv(1, a, charsmax(a))
-	new old = player_level()
-	g_rk[RK_XP] = max(0, g_rk[RK_XP] + str_to_num(a))
-	save_rank()
-	set_cvar_num("mm_level", player_level())
-	if (player_level() > old)
+	new a[16], b[8]; read_argv(1, a, charsmax(a)); read_argv(2, b, charsmax(b))
+	new only = str_to_num(b)
+	for (new id = 1; id <= 32; id++)
 	{
-		set_dhudmessage(0, 200, 255, -1.0, 0.22, 0, 0.0, 3.0)
-		show_dhudmessage(0, "SUBIU DE NIVEL! Nivel %d", player_level())
+		if ((only && id != only) || !is_user_connected(id) || is_user_bot(id)) continue
+		new old = player_level(id)
+		g_rk[id][RK_XP] = max(0, g_rk[id][RK_XP] + str_to_num(a))
+		save_rank(id)
+		publish_level(id)
+		if (player_level(id) > old)
+		{
+			set_dhudmessage(0, 200, 255, -1.0, 0.22, 0, 0.0, 3.0)
+			show_dhudmessage(id, "SUBIU DE NIVEL! Nivel %d", player_level(id))
+		}
 	}
+}
+
+public srv_save_all() { save_settings(); return PLUGIN_CONTINUE; }
+
+/* perfis e backup trocam os arquivos: le tudo de novo */
+public srv_reload_all()
+{
+	load_settings()
+	for (new id = 1; id <= 32; id++) if (is_user_connected(id) && !is_user_bot(id)) load_rank(id)
+	set_mode(g_userMode)
+	return PLUGIN_CONTINUE
 }
 
 /* dificuldade adaptativa do Plus: guarda aqui para nao voltar ao valor antigo */
@@ -2095,7 +2254,8 @@ public ev_surv_ct()
 {
 	if (g_mode != M_SURVIVAL) return
 	g_surv++
-	if (g_surv > g_rk[RK_SURV]) { g_rk[RK_SURV] = g_surv; save_rank(); }
+	new pl[32], n; get_players(pl, n, "ch")
+	for (new i = 0; i < n; i++) if (g_surv > g_rk[pl[i]][RK_SURV]) { g_rk[pl[i]][RK_SURV] = g_surv; save_rank(pl[i]); }
 	server_cmd("bot_quota %d", min(g_survBase + g_surv, 25))
 	set_dhudmessage(0, 255, 0, -1.0, 0.25, 0, 0.0, 4.0)
 	show_dhudmessage(0, "RODADA %d SOBREVIVIDA!^nProxima rodada: +1 inimigo (%d)", g_surv, min(g_survBase + g_surv, 25))
@@ -2106,7 +2266,8 @@ public ev_surv_t()
 {
 	if (g_mode != M_SURVIVAL) return
 	set_dhudmessage(255, 0, 0, -1.0, 0.25, 0, 0.0, 5.0)
-	show_dhudmessage(0, "FIM! Voce sobreviveu %d rodadas^nRecorde: %d", g_surv, g_rk[RK_SURV])
+	new pl[32], n; get_players(pl, n, "ch")
+	for (new i = 0; i < n; i++) show_dhudmessage(pl[i], "FIM! Voce sobreviveu %d rodadas^nRecorde: %d", g_surv, g_rk[pl[i]][RK_SURV])
 	g_surv = 0
 	server_cmd("bot_quota %d", g_survBase)
 }
@@ -2117,6 +2278,8 @@ more_menu(id)
 	menu_additem(menu, "Extras \d(gancho, jetpack, minas, herois, clima, mira)", "megamod_extras")
 	menu_additem(menu, "Plus \d(missoes, chefao, eventos, armas especiais, placar)", "megamod_plus")
 	menu_additem(menu, "Arena \d(dominacao, CTF, duelos, jailbreak, torneio, patentes)", "megamod_arena")
+	menu_additem(menu, "Pro \d(perfis, sequencias, maestria, granadas, backup)", "megamod_pro")
+	menu_additem(menu, "Skins \d(armas e personagem)", "megamod_skins")
 	menu_setprop(menu, MPROP_EXITNAME, "Sair")
 	menu_display(id, menu, 0)
 }

@@ -7,6 +7,8 @@
 #include <fakemeta>
 #include <hamsandwich>
 
+native mm_get_level(id) // megamod.sma
+
 enum _:XFeat {
 	X_HOOK, X_JETPACK, X_PARACHUTE, X_BHOP, X_MULTIJUMP,
 	X_MINES, X_MEDKIT, X_REGEN, X_SPAWNPROT, X_KNIFEDUEL, X_LASTMAN, X_REVIVE,
@@ -102,6 +104,9 @@ public plugin_init()
 	register_event("HLTV", "ev_newround", "a", "1=0", "2=0")
 	register_logevent("ev_roundend", 2, "1=Round_End")
 
+	register_srvcmd("mm_light", "srv_light")
+	register_srvcmd("mm_save_all", "srv_save_all")
+	register_srvcmd("mm_reload_all", "srv_reload_all")
 	set_task(0.1, "tick", _, _, _, "b")
 	set_task(1.0, "tick_slow", _, _, _, "b")
 }
@@ -139,6 +144,18 @@ save_cfg()
 	if (!fp) return
 	fprintf(fp, "%d %s^n", x_weather, bits)
 	fclose(fp)
+}
+
+/* volta a luz do mapa (Noite ou normal) depois de um efeito */
+public srv_light() { engfunc(EngFunc_LightStyle, 0, x_weather == 1 ? "c" : "m"); return PLUGIN_HANDLED; }
+
+public srv_save_all() { save_cfg(); return PLUGIN_CONTINUE; }
+public srv_reload_all()
+{
+	load_cfg()
+	engfunc(EngFunc_LightStyle, 0, x_weather == 1 ? "c" : "m")
+	g_bestTime = read_record()
+	return PLUGIN_CONTINUE
 }
 
 /* ---------------- menus ---------------- */
@@ -257,7 +274,7 @@ public cmd_hero(id)
 {
 	if (!x_on[X_HEROES]) { client_print_color(id, print_team_default, "^4[Extras]^1 Poderes desligados (/extras)."); return PLUGIN_HANDLED; }
 	new title[96]
-	formatex(title, charsmax(title), "\yEscolha seu heroi^n\dO poder cresce com seu nivel (nivel %d)", mm_level())
+	formatex(title, charsmax(title), "\yEscolha seu heroi^n\dO poder cresce com seu nivel (nivel %d)", mm_level(id))
 	new menu = menu_create(title, "hero_h")
 	new info[4]
 	for (new h = 1; h < H_COUNT; h++) { num_to_str(h, info, charsmax(info)); menu_additem(menu, HeroName[h], info); }
@@ -279,12 +296,12 @@ public hero_h(id, menu, item)
 	return PLUGIN_HANDLED
 }
 
-mm_level() { return max(1, get_cvar_num("mm_level")); }   // publicado pelo MegaMod
+mm_level(id) { return max(1, is_user_bot(id) ? get_cvar_num("mm_level") : mm_get_level(id)); }   // bots usam o nivel do dono do jogo
 
 apply_hero(id)
 {
 	if (!x_on[X_HEROES] || !is_user_alive(id)) return
-	new lv = mm_level()
+	new lv = mm_level(id)
 	switch (g_hero[id])
 	{
 		case H_JUMP:  set_user_gravity(id, floatmax(0.4, 0.7 - 0.01 * float(lv)))
@@ -299,7 +316,7 @@ public fw_Speed(id)
 	if (is_user_alive(id) && x_on[X_HEROES] && g_hero[id] == H_SPEED)
 	{
 		new Float:s = get_user_maxspeed(id)
-		if (s > 1.0) set_user_maxspeed(id, s * (1.10 + 0.005 * float(mm_level())))
+		if (s > 1.0) set_user_maxspeed(id, s * (1.10 + 0.005 * float(mm_level(id))))
 	}
 }
 
@@ -376,7 +393,7 @@ public check_alive_counts()
 		if (nct == 1 && nt > 1 && !g_lastDone[2] && !is_user_bot(ct[0])) { g_lastDone[2] = true; last_man(ct[0], nt); }
 	}
 	// duelo de faca (nao com respawn ligado: o 1x1 e so momentaneo e tiraria as armas)
-	if (x_on[X_KNIFEDUEL] && !get_cvar_num("mm_respawn") && !g_duelDone && nt == 1 && nct == 1 && (!is_user_bot(t[0]) || !is_user_bot(ct[0])))
+	if (x_on[X_KNIFEDUEL] && !get_cvar_num("mm_respawn") && get_cvar_num("mm_mode") < 15 && !g_duelDone && nt == 1 && nct == 1 && (!is_user_bot(t[0]) || !is_user_bot(ct[0])))
 	{
 		g_duelDone = true
 		for (new i = 0; i < 2; i++)
@@ -394,6 +411,7 @@ last_man(id, enemies)
 	set_user_health(id, get_user_health(id) + 25 * enemies)
 	cs_set_user_armor(id, 100, CS_ARMOR_VESTHELM)
 	set_dhudmessage(0, 255, 255, -1.0, 0.3, 0, 0.0, 3.0)
+	if (file_exists("sound/megamod/lastman.wav")) client_cmd(id, "spk ^"megamod/lastman^"")
 	show_dhudmessage(id, "ULTIMO SOBREVIVENTE!^n+%d de vida, colete novo", 25 * enemies)
 }
 
@@ -445,7 +463,7 @@ public fw_DmgPost(victim, inflictor, attacker, Float:dmg, bits)
 	if (d <= 0) return
 
 	if (x_on[X_HEROES] && g_hero[attacker] == H_VAMP && is_user_alive(attacker))
-		set_user_health(attacker, min(get_user_health(attacker) + max(1, d * (15 + mm_level() / 2) / 100), 150))
+		set_user_health(attacker, min(get_user_health(attacker) + max(1, d * (15 + mm_level(attacker) / 2) / 100), 150))
 
 	if (is_user_bot(attacker)) return
 	new bool:hs = get_pdata_int(victim, 75, 5) == 1
@@ -619,7 +637,7 @@ public tick_slow()
 	{
 		new id = players[i], hp = get_user_health(id)
 		new bool:heroRegen = x_on[X_HEROES] && g_hero[id] == H_REGEN
-		if (heroRegen && hp < 150) set_user_health(id, min(hp + 2 + mm_level() / 5, 150))
+		if (heroRegen && hp < 150) set_user_health(id, min(hp + 2 + mm_level(id) / 5, 150))
 		else if (x_on[X_REGEN] && hp < 100 && now - g_lastHurt[id] > 4.0) set_user_health(id, min(hp + 3, 100))
 
 		if (x_on[X_TIMER] && !is_user_bot(id))
@@ -676,7 +694,7 @@ public fw_PreThink(id)
 	if (x_on[X_REVIVE] && !is_user_bot(id))
 	{
 		new target = 0
-		if (btn & IN_USE)
+		if ((btn & IN_USE) && get_cvar_num("mm_mode") < 15) // no battle royale e no prop hunt nao se revive
 		{
 			new Float:o[3]; pev(id, pev_origin, o)
 			new CsTeams:me = cs_get_user_team(id)

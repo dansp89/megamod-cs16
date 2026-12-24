@@ -31,7 +31,8 @@ $plugins = @(
     @{ Aba = 'Principal'; Sma = 'megamod.sma';        Nomes = 'FeatName'; Pad = 'FeatDefault'; Save = 'megamod_save.txt';        Antes = 2 },
     @{ Aba = 'Extras';    Sma = 'megamod_extras.sma'; Nomes = 'XName';    Pad = 'XDefault';    Save = 'megamod_extras_save.txt'; Antes = 1 },
     @{ Aba = 'Plus';      Sma = 'megamod_plus.sma';   Nomes = 'PName';    Pad = 'PDefault';    Save = 'megamod_plus_save.txt';   Antes = 0 },
-    @{ Aba = 'Arena';     Sma = 'megamod_arena.sma';  Nomes = 'AName';    Pad = 'ADefault';    Save = 'megamod_arena_save.txt';  Antes = 0 }
+    @{ Aba = 'Arena';     Sma = 'megamod_arena.sma';  Nomes = 'AName';    Pad = 'ADefault';    Save = 'megamod_arena_save.txt';  Antes = 0 },
+    @{ Aba = 'Pro';       Sma = 'megamod_pro.sma';    Nomes = 'UName';    Pad = 'UDefault';    Save = 'megamod_pro_save.txt';    Antes = 0 }
 )
 
 $form = New-Object System.Windows.Forms.Form

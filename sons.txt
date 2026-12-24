@@ -1,0 +1,20 @@
+# Vozes de anuncio (estilo arena) baixadas de github.com/ClaudiuHKS/AdvancedQuakeSounds
+# Formato: nome-no-MegaMod arquivo-de-origem
+headshot headshot
+firstblood firstblood
+humiliation humiliation
+doublekill doublekill
+triplekill triplekill
+multikill multikill
+ultrakill ultrakill
+monsterkill monsterkill
+godlike godlike
+unstoppable unstoppable
+rampage rampage
+dominating dominating
+holyshit holyshit
+wickedsick whickedsick
+ludicrouskill ludicrouskill
+prepare preparetofight
+lastman youarethelastmanstanding
+payback payback

@@ -95,6 +95,8 @@ public plugin_init()
 	register_logevent("ev_ctwin", 6, "3=CTs_Win")
 	register_logevent("ev_twin", 6, "3=Terrorists_Win")
 
+	register_srvcmd("mm_save_all", "srv_save_all")
+	register_srvcmd("mm_reload_all", "srv_reload_all")
 	set_task(0.5, "tick", _, _, _, "b")
 }
 
@@ -108,6 +110,9 @@ public plugin_cfg()
 	load_missions()
 	apply_always()
 }
+
+public srv_save_all() { save_cfg(); return PLUGIN_CONTINUE; }
+public srv_reload_all() { load_cfg(); load_missions(); apply_always(); return PLUGIN_CONTINUE; }
 
 /* ---------------- configuracao ---------------- */
 
@@ -244,7 +249,7 @@ mission_add(id, type, wpn, amount)
 			g_misDone[i] = true
 			set_dhudmessage(255, 215, 0, -1.0, 0.2, 0, 0.0, 4.0)
 			show_dhudmessage(id, "MISSAO CUMPRIDA!^n%s^n+150 XP  +5 pontos", MISSIONS[m][m_desc])
-			server_cmd("mm_addxp 150")
+			server_cmd("mm_addxp 150 %d", id)
 			server_cmd("mm_addpoints %d 5", id)
 			client_cmd(id, "spk ^"vox/(p110) accomplished^"")
 		}
@@ -338,7 +343,7 @@ public fw_Killed(victim, attacker, gib)
 		{
 			new n[32]; get_user_name(attacker, n, charsmax(n))
 			show_dhudmessage(0, "%s DERROTOU O CHEFAO!^n+300 XP  +10 pontos", n)
-			server_cmd("mm_addxp 300")
+			server_cmd("mm_addxp 300 %d", attacker)
 			server_cmd("mm_addpoints %d 10", attacker)
 		}
 		else show_dhudmessage(0, "O CHEFAO CAIU!")
@@ -356,7 +361,8 @@ public ev_newround()
 
 public ev_roundstart()
 {
-	if (p_on[P_BOSS] && g_round % 4 == 0) set_task(1.0, "make_boss")
+	// ondas de zumbis e modos novos tem chefes e regras proprias
+	if (p_on[P_BOSS] && g_round % 4 == 0 && get_cvar_num("mm_mode") != 8 && get_cvar_num("mm_mode") < 14) set_task(1.0, "make_boss")
 	if (p_on[P_EVENTS] && get_cvar_num("mm_mode") == 0) start_event()
 	if (p_on[P_REPLAY])
 	{

@@ -9,6 +9,8 @@
 #include <fakemeta>
 #include <hamsandwich>
 
+native mm_get_level(id) // megamod.sma
+
 enum _:AFeat { A_DOM, A_KOTH, A_CTF, A_DUEL, A_JAIL, A_TOURN, A_RANDMAP, A_PERSON, A_RADIO, A_CLAN,
 	A_PRESTIGE, A_PATENTE, A_HIST, A_WEEKLY, A_KILLCAM, A_SLOWMO, A_CLUTCH }
 new const AName[AFeat][] = {
@@ -85,6 +87,8 @@ public plugin_init()
 	register_logevent("ev_roundstart", 2, "1=Round_Start")
 	register_logevent("ev_ctwin", 6, "3=CTs_Win")
 	register_logevent("ev_twin", 6, "3=Terrorists_Win")
+	register_srvcmd("mm_save_all", "srv_save_all")
+	register_srvcmd("mm_reload_all", "srv_reload_all")
 	set_task(1.0, "tick", _, _, _, "b")
 	set_task(25.0, "bot_radio", _, _, _, "b")
 }
@@ -94,6 +98,14 @@ public plugin_cfg()
 {
 	get_configsdir(a_dir, charsmax(a_dir))
 	formatex(a_cfg, charsmax(a_cfg), "%s/megamod_arena_save.txt", a_dir)
+	load_cfg()
+	load_prog()
+	find_points()
+	if (a_on[A_DUEL]) server_cmd("bot_quota 1")
+}
+
+load_cfg()
+{
 	for (new f = 0; f < AFeat; f++) a_on[f] = ADefault[f]
 	new fp = fopen(a_cfg, "rt")
 	if (fp)
@@ -101,10 +113,10 @@ public plugin_cfg()
 		new bits[64]; fgets(fp, bits, charsmax(bits)); fclose(fp); trim(bits)
 		for (new f = 0; f < AFeat && bits[f]; f++) a_on[f] = (bits[f] == '1')
 	}
-	load_prog()
-	find_points()
-	if (a_on[A_DUEL]) server_cmd("bot_quota 1")
 }
+
+public srv_save_all() { save_cfg(); save_prog(); return PLUGIN_CONTINUE; }
+public srv_reload_all() { load_cfg(); load_prog(); return PLUGIN_CONTINUE; }
 
 save_cfg()
 {
@@ -166,7 +178,7 @@ week_add(id, type, n)
 		g_weekProg = WeekGoal[type]; g_weekDone = true
 		set_dhudmessage(255, 215, 0, -1.0, 0.2, 0, 0.0, 5.0)
 		show_dhudmessage(id, "DESAFIO SEMANAL CUMPRIDO!^n%s^n+1000 XP  +20 pontos", WeekDesc[type])
-		server_cmd("mm_addxp 1000"); server_cmd("mm_addpoints %d 20", id)
+		server_cmd("mm_addxp 1000 %d", id); server_cmd("mm_addpoints %d 20", id)
 	}
 	save_prog()
 }
@@ -364,7 +376,7 @@ public fw_Touch(ent, id)
 		flag_home(1 - my)
 		new n[32]; get_user_name(id, n, charsmax(n))
 		client_print(0, print_center, "%s CAPTUROU A BANDEIRA! (%d/3)", n, g_caps[my])
-		if (!is_user_bot(id)) server_cmd("mm_addxp 100")
+		if (!is_user_bot(id)) server_cmd("mm_addxp 100 %d", id)
 		if (g_caps[my] >= 3) obj_win(my)
 	}
 	return FMRES_IGNORED
@@ -457,7 +469,7 @@ round_end(win)
 		{
 			g_duelStreak++
 			if (g_duelStreak > g_duelBest) g_duelBest = g_duelStreak
-			server_cmd("mm_addxp %d", 10 + g_duelStreak * 5)
+			server_cmd("mm_addxp %d %d", 10 + g_duelStreak * 5, h)
 			server_cmd("bot_kick;bot_quota 1")   // proximo adversario
 		}
 		else
@@ -473,7 +485,7 @@ round_end(win)
 		set_dhudmessage(255, 215, 0, -1.0, 0.22, 0, 0.0, 4.0)
 		show_dhudmessage(0, "CLUTCH 1 contra %d!", g_clutchVs)
 		client_cmd(0, "spk ^"vox/(p90) unbelievable^"")
-		server_cmd("mm_addxp 100")
+		server_cmd("mm_addxp 100 %d", h)
 	}
 	g_clutchVs = 0
 	if (a_on[A_CLUTCH])
@@ -643,14 +655,15 @@ say_team_as(bot, const msg[])
 public cmd_prestige(id)
 {
 	if (!a_on[A_PRESTIGE]) { client_print_color(id, print_team_default, "^4[Arena]^1 Prestigio desligado (/arena)."); return PLUGIN_HANDLED; }
-	if (get_cvar_num("mm_level") < 50)
+	if (id != 1 && !is_dedicated_server()) { client_print_color(id, print_team_default, "^4[Prestigio]^1 So o dono do jogo tem prestigio."); return PLUGIN_HANDLED; }
+	if (mm_get_level(id) < 50)
 	{
-		client_print_color(id, print_team_default, "^4[Prestigio]^1 Chegue ao nivel 50 (agora: %d). Prestigio atual: ^3%d estrela(s)", get_cvar_num("mm_level"), g_prestige)
+		client_print_color(id, print_team_default, "^4[Prestigio]^1 Chegue ao nivel 50 (agora: %d). Prestigio atual: ^3%d estrela(s)", mm_get_level(id), g_prestige)
 		return PLUGIN_HANDLED
 	}
 	g_prestige++
 	save_prog()
-	server_cmd("mm_addxp -99999999")
+	server_cmd("mm_addxp -99999999 %d", id)
 	set_dhudmessage(255, 215, 0, -1.0, 0.25, 0, 0.0, 6.0)
 	show_dhudmessage(0, "PRESTIGIO %d!^nNivel volta ao 1, voce ganhou mais uma estrela", g_prestige)
 	return PLUGIN_HANDLED

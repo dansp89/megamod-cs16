@@ -37,6 +37,10 @@ try {
         catch { Write-Host "Nao deu para baixar os mapas agora (sem internet?). Instalando sem eles." -ForegroundColor Yellow }
     }
 
+    # vozes de anuncio (rapido; so baixa as que faltarem)
+    try { & (Join-Path $aqui 'baixar-sons.ps1') }
+    catch { Write-Host "Nao deu para baixar as vozes agora. O jogo usa os sons padrao no lugar." -ForegroundColor Yellow }
+
     # ---------- 0b) Recompilar plugins se o codigo for mais novo que o .amxx ----------
     try { & (Join-Path $aqui 'compilar.ps1') -SoSeMudou -SemJogo | Out-Host }
     catch { Write-Host "Nao deu para recompilar; usando os plugins ja compilados." -ForegroundColor Yellow }
@@ -107,7 +111,7 @@ try {
     $manifest = "$cs\megamod_manifest.txt"
     $lista = New-Object System.Collections.Generic.HashSet[string]
     if (Test-Path $manifest) { Get-Content $manifest | ForEach-Object { [void]$lista.Add($_) } }
-    $preservar = 'megamod_save.txt','megamod_rank.txt','megamod_bots.txt','megamod_extras_save.txt','megamod_plus_save.txt','megamod_arena_save.txt','megamod_missoes.txt','megamod_arena_progresso.txt','megamod_historico.txt','megamod_records.txt'
+    $preservar = 'megamod_save.txt','megamod_rank.txt','megamod_bots.txt','megamod_extras_save.txt','megamod_plus_save.txt','megamod_arena_save.txt','megamod_missoes.txt','megamod_arena_progresso.txt','megamod_historico.txt','megamod_records.txt','megamod_pro_save.txt','megamod_maestria.txt','megamod_skins_save.txt'
     $novos = 0; $mapas = 0
 
     foreach ($f in Get-ChildItem $pkg -Recurse -File) {
