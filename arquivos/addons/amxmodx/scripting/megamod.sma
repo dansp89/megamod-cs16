@@ -70,7 +70,7 @@ new const RANDOM_PRIMARY[][] = {
 	"weapon_ak47", "weapon_m4a1", "weapon_sg552", "weapon_aug", "weapon_scout", "weapon_awp", "weapon_m249"
 }
 
-new bool:g_on[Feat], g_mode, g_diff = 1, g_cfgfile[128]
+new bool:g_on[Feat], g_mode, g_userMode, g_diff = 1, g_cfgfile[128]
 new g_hudList, g_hudDmg, g_hudRecv, g_hudInfo
 new g_kills[33], g_deaths[33], g_hs[33], g_shots[33], g_hits[33], g_streak[33], g_gg[33]
 new Float:g_c4end
@@ -159,6 +159,7 @@ public plugin_init()
 	register_cvar("mm_respawn", "0")
 	register_srvcmd("mm_addxp", "srv_addxp")
 	register_srvcmd("mm_addpoints", "srv_addpoints")
+	register_srvcmd("mm_setdiff", "srv_setdiff")
 
 	register_clcmd("megamod", "cmd_menu")
 	register_clcmd("say /menu", "cmd_menu")
@@ -225,13 +226,12 @@ public plugin_cfg()
 		fclose(fp)
 		trim(line)
 		parse(line, smode, charsmax(smode), sdiff, charsmax(sdiff), sbits, charsmax(sbits))
-		g_mode = clamp(str_to_num(smode), 0, M_COUNT - 1)
+		g_mode = g_userMode = clamp(str_to_num(smode), 0, M_COUNT - 1)
 		g_diff = clamp(str_to_num(sdiff), 0, 3)
 		new len = strlen(sbits)
 		for (new f = 0; f < Feat && f < len; f++) g_on[f] = (sbits[f] == '1')
 	}
 	load_rank()
-	{ new nf[128]; get_configsdir(nf, charsmax(nf)); add(nf, charsmax(nf), "/megamod_nomes_principal.txt"); new fpn = fopen(nf, "wt"); if (fpn) { for (new q = 0; q < Feat; q++) fprintf(fpn, "%s^n", FeatName[q]); fclose(fpn); } }
 	set_cvar_num("mm_level", player_level())
 	load_botnames()
 	load_maps()
@@ -247,7 +247,7 @@ save_settings()
 	bits[Feat] = 0
 	new fp = fopen(g_cfgfile, "wt")
 	if (!fp) return
-	fprintf(fp, "%d %d %s^n", g_mode, g_diff, bits)
+	fprintf(fp, "%d %d %s^n", g_userMode, g_diff, bits) // modo escolhido, nao o automatico do mapa
 	fclose(fp)
 }
 
@@ -328,6 +328,7 @@ public menu_handler(id, menu, item)
 	else if (equal(info, "z")) cat_menu(id, C_ZUMBI, 0)
 	else if (equal(info, "p")) cat_menu(id, C_PROG, 0)
 	else if (equal(info, "b")) bots_menu(id)
+	else if (equal(info, "map")) mapcat_menu(id)
 	else if (equal(info, "x")) more_menu(id)
 	else if (equal(info, "a")) actions_menu(id)
 	return PLUGIN_HANDLED
@@ -662,7 +663,7 @@ public announce_automode()
 
 set_mode(m)
 {
-	g_mode = clamp(m, 0, M_COUNT - 1)
+	g_mode = g_userMode = clamp(m, 0, M_COUNT - 1)
 	set_cvar_num("mm_mode", g_mode)
 	if (g_mode == M_SURVIVAL) surv_start()
 	arrayset(g_gg, 0, sizeof g_gg)
@@ -1838,6 +1839,15 @@ public srv_addxp()
 		set_dhudmessage(0, 200, 255, -1.0, 0.22, 0, 0.0, 3.0)
 		show_dhudmessage(0, "SUBIU DE NIVEL! Nivel %d", player_level())
 	}
+}
+
+/* dificuldade adaptativa do Plus: guarda aqui para nao voltar ao valor antigo */
+public srv_setdiff()
+{
+	new a[8]; read_argv(1, a, charsmax(a))
+	g_diff = clamp(str_to_num(a), 0, 3)
+	save_settings()
+	server_cmd("bot_difficulty %d;bot_kick;bot_quota %d", g_diff, get_cvar_num("bot_quota"))
 }
 
 public srv_addpoints()

@@ -30,6 +30,7 @@ new g_sprBeam, g_sprExplo, g_sprBlood
 
 /* ---------------- missoes ---------------- */
 enum { MT_KILLS, MT_HS, MT_KNIFE, MT_WEAPON, MT_WINS, MT_MULTI }
+// m_wpn: arma exigida (MT_WEAPON) ou kills na mesma rodada (MT_MULTI)
 enum _:Mission { m_type, m_goal, m_wpn, m_desc[48] }
 new const MISSIONS[][Mission] = {
 	{ MT_KILLS,  25, 0,          "Mate 25 inimigos" },
@@ -43,8 +44,8 @@ new const MISSIONS[][Mission] = {
 	{ MT_WEAPON, 10, CSW_DEAGLE, "Mate 10 com Desert Eagle" },
 	{ MT_WEAPON,  8, CSW_SCOUT,  "Mate 8 com Scout" },
 	{ MT_WINS,    8, 0,          "Venca 8 rodadas" },
-	{ MT_MULTI,   3, 0,          "Mate 3 numa mesma rodada (3x)" },
-	{ MT_MULTI,   5, 0,          "Mate 5 numa mesma rodada" }
+	{ MT_MULTI,   3, 3,          "Mate 3 numa mesma rodada (3x)" },
+	{ MT_MULTI,   1, 5,          "Mate 5 numa mesma rodada" }
 }
 new g_mis[3], g_misProg[3], bool:g_misDone[3], g_misDay, g_misFile[128]
 
@@ -105,7 +106,6 @@ public plugin_cfg()
 	add(g_misFile, charsmax(g_misFile), "/megamod_missoes.txt")
 	load_cfg()
 	load_missions()
-	{ new nf[128]; get_configsdir(nf, charsmax(nf)); add(nf, charsmax(nf), "/megamod_nomes_plus.txt"); new fpn = fopen(nf, "wt"); if (fpn) { for (new q = 0; q < PFeat; q++) fprintf(fpn, "%s^n", PName[q]); fclose(fpn); } }
 	apply_always()
 }
 
@@ -236,7 +236,7 @@ mission_add(id, type, wpn, amount)
 		if (g_misDone[i]) continue
 		new m = g_mis[i]
 		if (MISSIONS[m][m_type] != type) continue
-		if (type == MT_WEAPON && MISSIONS[m][m_wpn] != wpn) continue
+		if ((type == MT_WEAPON || type == MT_MULTI) && MISSIONS[m][m_wpn] != wpn) continue
 		g_misProg[i] += amount
 		if (g_misProg[i] >= MISSIONS[m][m_goal])
 		{
@@ -281,8 +281,8 @@ public ev_death()
 	if (hs) mission_add(k, MT_HS, 0, 1)
 	if (w == CSW_KNIFE) mission_add(k, MT_KNIFE, 0, 1)
 	mission_add(k, MT_WEAPON, w, 1)
-	if (g_roundKills[k] == 3) mission_add(k, MT_MULTI, 0, 1)     // missao "3 numa rodada (3x)"
-	if (g_roundKills[k] == 5) mission_add(k, MT_MULTI, 0, 5)     // missao "5 numa rodada"
+	if (g_roundKills[k] == 3) mission_add(k, MT_MULTI, 3, 1)     // missao "3 numa rodada (3x)"
+	if (g_roundKills[k] == 5) mission_add(k, MT_MULTI, 5, 1)     // missao "5 numa rodada"
 
 	if ((p_on[P_VAMPIRE] || g_event == EV_VAMP) && is_user_alive(k))
 		set_user_health(k, min(get_user_health(k) + 30, 200))
@@ -422,8 +422,7 @@ round_result(bool:humanWon)
 
 public set_difficulty(d)
 {
-	new q = get_cvar_num("bot_quota")
-	server_cmd("bot_difficulty %d;bot_kick;bot_quota %d", d, q)
+	server_cmd("mm_setdiff %d", d)   // o plugin principal aplica e salva
 }
 
 /* ---------------- chefao ---------------- */

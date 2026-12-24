@@ -3,7 +3,7 @@
 # 🎯 MegaMod — CS 1.6 Offline Pack
 
 **Counter-Strike 1.6 contra bots, turbinado: 14 modos de jogo, 80+ recursos com liga/desliga,
-progresso com níveis e patentes, e 67 mapas extras. Tudo em português.**
+progresso com níveis e patentes, e 64 mapas extras. Tudo em português.**
 
 ![CS 1.6](https://img.shields.io/badge/Counter--Strike-1.6-orange)
 ![AMX Mod X](https://img.shields.io/badge/AMX%20Mod%20X-1.9-blue)
@@ -339,7 +339,7 @@ Configuradas pelo botão **"Configurar teclas automaticamente"** no menu Extras:
 
 ## 🗺️ Mapas
 
-**67 mapas extras** baixados do [GameBanana](https://gamebanana.com), feitos pela comunidade, mais os que já vêm no jogo.
+**64 mapas extras** baixados do [GameBanana](https://gamebanana.com), feitos pela comunidade, mais os que já vêm no jogo.
 No jogo: `/menu → Mapas`, separados por categoria.
 
 | Categoria | Mapas |
@@ -436,7 +436,7 @@ MegaMod-CS16/
 | **Plus** | `megamod_plus.sma` | Missões, bots adaptativos, chefão, eventos, armas especiais, placar, replay |
 | **Arena** | `megamod_arena.sma` | Objetivos, duelos, jailbreak, torneio, bots com personalidade/rádio/clã, prestígio, patentes, histórico, desafio semanal, kill cam, câmera lenta, clutch |
 
-Os plugins conversam por cvars (`mm_level`, `mm_mode`) e comandos de servidor (`mm_addxp <n>`, `mm_addpoints <id> <n>`).
+Os plugins conversam por cvars (`mm_level`, `mm_mode`) e comandos de servidor (`mm_addxp <n>`, `mm_addpoints <id> <n>`, `mm_setdiff <0-3>`).
 
 ### Editar e compilar
 

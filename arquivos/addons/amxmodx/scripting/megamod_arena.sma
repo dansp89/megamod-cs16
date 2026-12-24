@@ -101,9 +101,6 @@ public plugin_cfg()
 		new bits[64]; fgets(fp, bits, charsmax(bits)); fclose(fp); trim(bits)
 		for (new f = 0; f < AFeat && bits[f]; f++) a_on[f] = (bits[f] == '1')
 	}
-	new nf[160]; formatex(nf, charsmax(nf), "%s/megamod_nomes_arena.txt", a_dir)
-	fp = fopen(nf, "wt")
-	if (fp) { for (new q = 0; q < AFeat; q++) fprintf(fp, "%s^n", AName[q]); fclose(fp); }
 	load_prog()
 	find_points()
 	if (a_on[A_DUEL]) server_cmd("bot_quota 1")
