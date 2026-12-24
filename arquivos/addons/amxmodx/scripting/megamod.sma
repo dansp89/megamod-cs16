@@ -79,6 +79,8 @@ new g_sprBlood, g_sprSpray, g_buyzone, g_sprDot, g_sprBeam
 #define MAX_MAPS 256
 new g_mapNames[MAX_MAPS][32], g_mapCat[MAX_MAPS], g_mapCount, g_mapCatSel[33]
 new g_points[33], Float:g_boostEnd[33], Float:g_ddEnd[33], g_wave = 1, Float:g_aimStart, g_aimKills
+enum { TR_OFF, TR_ON, TR_DONE }
+new g_trActive   // treino dos mapas
 new g_survBase = 3, g_surv
 #define XP_PER_LEVEL 200
 #define MAX_LEVEL 50
@@ -176,6 +178,8 @@ public plugin_init()
 	register_clcmd("mm_noclip", "cmd_noclip")
 	register_clcmd("mm_restart", "cmd_restart")
 	register_clcmd("mm_mapas", "cmd_maps")
+	register_clcmd("mm_treinar", "cmd_train")
+	register_clcmd("say /treinar", "cmd_train")
 	register_clcmd("mm_bots", "cmd_bots")
 	register_clcmd("mm_ajuda", "cmd_console_help")
 	new ccmd[32]
@@ -251,6 +255,7 @@ public plugin_cfg()
 	set_cvar_num("mm_mode", g_mode)
 	auto_mode_for_map()
 	apply_server_settings()
+	train_load()
 }
 
 save_settings()
@@ -586,7 +591,13 @@ load_maps()
 mapcat_menu(id)
 {
 	new menu = menu_create("\yMapas - escolha o tipo", "mapcat_handler")
-	new item[64], info[4]
+	new item[64], info[4], left = train_missing()
+	if (left || g_trActive)
+	{
+		if (g_trActive) copy(item, charsmax(item), "\rParar o treino dos mapas")
+		else formatex(item, charsmax(item), "\yTreinar mapas novos \d(faltam %d)", left)
+		menu_additem(menu, item, "tr")
+	}
 	for (new c = 0; c < MC_COUNT; c++)
 	{
 		new n = 0
@@ -608,6 +619,7 @@ public mapcat_handler(id, menu, item)
 	new info[4], access, cb
 	menu_item_getinfo(menu, item, access, info, charsmax(info), _, _, cb)
 	menu_destroy(menu)
+	if (equal(info, "tr")) { cmd_train(id); return PLUGIN_HANDLED; }
 	g_mapCatSel[id] = str_to_num(info)
 	maplist_menu(id)
 	return PLUGIN_HANDLED
@@ -650,6 +662,163 @@ public maplist_handler(id, menu, item)
 }
 
 public do_changelevel(i) { server_cmd("changelevel %s", g_mapNames[i]); }
+
+/* ---------------- Treino dos mapas ----------------
+   Os bots aprendem um mapa so uma vez (gera maps/<mapa>.nav). Aqui o jogo passa sozinho
+   por todos os que ainda nao tem .nav. O estado fica em arquivo porque cada troca de mapa
+   recarrega o plugin. */
+
+#define TASK_TRAIN 9100
+#define TRAIN_TIMEOUT 600   // segundos por mapa antes de pular
+new g_trFile[128], g_trStart, g_trQuota, g_trJoin, g_trLimit, g_trReturn[32], g_trTries[MAX_MAPS]
+
+bool:has_nav(i)
+{
+	new path[64]; formatex(path, charsmax(path), "maps/%s.nav", g_mapNames[i])
+	return bool:file_exists(path)
+}
+
+train_missing()
+{
+	new n
+	for (new i = 0; i < g_mapCount; i++) if (!has_nav(i)) n++
+	return n
+}
+
+map_index(const m[])
+{
+	for (new i = 0; i < g_mapCount; i++) if (equali(g_mapNames[i], m)) return i
+	return -1
+}
+
+/* formato: "estado hora quota entrar tempo mapaDeVolta" e depois "mapa tentativas" por linha */
+train_save()
+{
+	new fp = fopen(g_trFile, "wt")
+	if (!fp) return
+	fprintf(fp, "%d %d %d %d %d %s^n", g_trActive, get_systime(), g_trQuota, g_trJoin, g_trLimit, g_trReturn)
+	for (new i = 0; i < g_mapCount; i++) if (g_trTries[i]) fprintf(fp, "%s %d^n", g_mapNames[i], g_trTries[i])
+	fclose(fp)
+}
+
+train_load()
+{
+	get_configsdir(g_trFile, charsmax(g_trFile))
+	add(g_trFile, charsmax(g_trFile), "/megamod_treino.txt")
+	new fp = fopen(g_trFile, "rt")
+	if (!fp) return
+	new line[96], p[5][16], m[32], t[8]
+	fgets(fp, line, charsmax(line)); trim(line)
+	parse(line, p[0], 15, p[1], 15, p[2], 15, p[3], 15, p[4], 15, g_trReturn, charsmax(g_trReturn))
+	while (fgets(fp, line, charsmax(line)))
+	{
+		m[0] = 0; t[0] = 0
+		parse(line, m, charsmax(m), t, charsmax(t))
+		new i = map_index(m)
+		if (i >= 0) g_trTries[i] = str_to_num(t)
+	}
+	fclose(fp)
+	g_trActive = str_to_num(p[0])
+	g_trQuota = str_to_num(p[2]); g_trJoin = str_to_num(p[3]); g_trLimit = str_to_num(p[4])
+	if (g_trActive == TR_OFF) return
+
+	// jogo fechado no meio do treino: nao retoma sozinho na proxima vez
+	if (get_systime() - str_to_num(p[1]) > 180) { g_trActive = TR_OFF; train_save(); return; }
+	if (g_trActive == TR_DONE)
+	{
+		g_trActive = TR_OFF
+		train_save()
+		set_task(8.0, "train_report")
+		return
+	}
+	train_cvars()
+	set_task(3.0, "train_begin", TASK_TRAIN + 1)
+}
+
+/* um bot basta para comecar o aprendizado, mesmo com voce ainda sem time */
+train_cvars() { server_cmd("bot_join_after_player 0;mp_timelimit 0;bot_quota 1"); }
+
+train_restore() { server_cmd("bot_join_after_player %d;mp_timelimit %d;bot_quota %d", g_trJoin, g_trLimit, g_trQuota); }
+
+public cmd_train(id)
+{
+	if (g_trActive)
+	{
+		remove_task(TASK_TRAIN); remove_task(TASK_TRAIN + 1)
+		g_trActive = TR_OFF
+		train_restore()
+		train_save()
+		client_print_color(0, print_team_default, "^4[Treino]^1 Parado. Faltam ^3%d^1 mapas; use ^3/treinar^1 para continuar.", train_missing())
+		return PLUGIN_HANDLED
+	}
+	new left = train_missing()
+	if (!left) { client_print_color(id, print_team_default, "^4[Treino]^1 Os bots ja conhecem todos os mapas instalados."); return PLUGIN_HANDLED; }
+
+	g_trActive = TR_ON
+	g_trQuota = get_cvar_num("bot_quota"); g_trJoin = get_cvar_num("bot_join_after_player"); g_trLimit = get_cvar_num("mp_timelimit")
+	get_mapname(g_trReturn, charsmax(g_trReturn))
+	arrayset(g_trTries, 0, MAX_MAPS)
+	train_cvars()
+	train_save()
+	client_print_color(0, print_team_default, "^4[Treino]^1 Bots vao aprender ^3%d^1 mapas sozinhos. Pode deixar o jogo aberto; ^3/treinar^1 para parar.", left)
+	set_task(3.0, "train_begin", TASK_TRAIN + 1)
+	return PLUGIN_HANDLED
+}
+
+public train_begin()
+{
+	new cur[32]; get_mapname(cur, charsmax(cur))
+	new i = map_index(cur)
+	// ja aprendido, ou o jogo recarregou este mapa 2x sem conseguir: segue para o proximo
+	if (i < 0 || has_nav(i) || g_trTries[i] >= 2) { train_next(); return; }
+	g_trTries[i]++
+	g_trStart = get_systime()
+	train_save()
+	set_task(5.0, "train_tick", TASK_TRAIN, _, _, "b")
+}
+
+public train_tick()
+{
+	new cur[32]; get_mapname(cur, charsmax(cur))
+	new i = map_index(cur), secs = get_systime() - g_trStart
+	train_save() // atualiza a hora: mostra que o treino continua vivo
+	if (has_nav(i) || secs > TRAIN_TIMEOUT)
+	{
+		remove_task(TASK_TRAIN)
+		set_task(4.0, "train_next", TASK_TRAIN + 1)
+		return
+	}
+	client_print(0, print_center, "Treinando %s: %d s (faltam %d mapas)", cur, secs, train_missing())
+}
+
+public train_next()
+{
+	for (new i = 0; i < g_mapCount; i++)
+	{
+		if (has_nav(i) || g_trTries[i] || !is_map_valid(g_mapNames[i])) continue
+		train_save()
+		server_cmd("changelevel %s", g_mapNames[i])
+		return
+	}
+	g_trActive = TR_DONE
+	train_restore()
+	train_save()
+	server_cmd("changelevel %s", g_trReturn)
+}
+
+public train_report()
+{
+	new ok, fail, names[128]
+	for (new i = 0; i < g_mapCount; i++)
+	{
+		if (has_nav(i)) { if (g_trTries[i]) ok++; continue; }
+		fail++
+		if (names[0]) add(names, charsmax(names), ", ")
+		add(names, charsmax(names), g_mapNames[i])
+	}
+	client_print_color(0, print_team_default, "^4[Treino]^1 Pronto! Mapas aprendidos: ^3%d^1. Sem sucesso: ^3%d", ok, fail)
+	if (fail) client_print_color(0, print_team_default, "^4[Treino]^1 Nao deu: %s", names)
+}
 
 /* Ao carregar um mapa, escolhe o modo pelo tipo (sem salvar como escolha fixa) */
 auto_mode_for_map()
@@ -738,6 +907,7 @@ public cmd_console_help(id)
 {
 	console_print(id, "===== COMANDOS DE CONSOLE MegaMod =====")
 	console_print(id, "Menus: mm_menu mm_mapas mm_extras mm_plus mm_arena")
+	console_print(id, "Mapas: mm_treinar - bots aprendem todos os mapas que faltam (repita para parar)")
 	console_print(id, "Modos:")
 	for (new m = 0; m < M_COUNT; m++) console_print(id, "  mm_%s - %s", ModeCmd[m][1], ModeName[m])
 	console_print(id, "Jogo: mm_tr mm_ct mm_bots [N] mm_restart mm_god mm_noclip mm_tracantes")

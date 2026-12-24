@@ -312,6 +312,7 @@ Digite no chat (tecla **Y**).
 |---|---|
 | `mm_<comando>` | Todo comando do chat tem versão direta: `mm_menu`, `mm_zumbi`, `mm_loja`, `mm_tr`, `mm_missoes`, `mm_heroi`... |
 | `mm_mapas` | Abre a lista de mapas |
+| `mm_treinar` ou `/treinar` | Os bots aprendem sozinhos todos os mapas que faltam (repita para parar) |
 | `mm_bots 10` | Define a quantidade de bots (sem número, abre o menu de bots) |
 | `mm_ajuda` | Lista todos os comandos no console |
 | `bind F5 mm_loja` | Exemplo: coloca um comando em uma tecla |
@@ -361,7 +362,8 @@ No jogo: `/menu → Mapas`, separados por categoria.
 | **Veículos** | de_jeepathon2k, fy_cars (carros e jipes: chegue perto e aperte **E**), cs_tank |
 
 > **Adicionar mapas:** coloque `nome id` (id do GameBanana) em `mapas.txt` e rode `instalar.bat`.
-> Na primeira vez em um mapa novo, os bots levam ~1 minuto "aprendendo" o mapa.
+> Na primeira vez em um mapa novo, os bots levam ~1 minuto ou mais "aprendendo" o mapa. Para não esperar jogando,
+> use `/treinar` (ou `/menu → Mapas → Treinar mapas novos`) e deixe o jogo aberto: ele passa por todos sozinho.
 > Em surf_, kz_ e deathrun_ os bots jogam mal (mapas feitos para pessoas).
 
 ---
