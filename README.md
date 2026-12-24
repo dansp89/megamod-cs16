@@ -114,7 +114,7 @@ Cada item mostra **[ON]** ou **[OFF]**: é só escolher o número para alternar.
 | `/normal` | Normal | CS clássico com todos os recursos que você ligar. |
 | `/faca` | Só faca | Todo mundo só com faca. |
 | `/awp` | Só AWP | Todos com AWP e munição. |
-| `/dm` | Deathmatch | Renasce na hora, arma aleatória a cada vida. |
+| `/dm` | Deathmatch | Renasce na hora com arma aleatória. Você mantém as armas que pegar; para sortear a cada vida, desligue "Manter armas ao renascer". |
 | `/gungame` | Gun Game | Cada kill troca para a próxima arma; quem fizer a última kill com a faca vence. |
 | `/zumbi` | Zumbi | Um jogador sorteado vira zumbi; quem morre para zumbi vira zumbi. Humanos vencem se sobreviverem. |
 | `/esconde` | Esconde-esconde | TRs se escondem com faca, CTs caçam. |
@@ -153,6 +153,7 @@ Cada item mostra **[ON]** ou **[OFF]**: é só escolher o número para alternar.
 |---|---|
 | Dinheiro infinito + comprar em qualquer lugar | $16000 sempre e menu de compra em todo o mapa. |
 | Respawn automático | Renasce sozinho. |
+| Manter armas ao renascer | Com respawn ou Deathmatch, você volta com as mesmas armas e granadas da vida anterior. Já vem ligado. |
 | Só headshot conta | Tiros no corpo não tiram vida. |
 | Congelar bots | Bots ficam parados. |
 | Auto-balancear times | Mantém os times iguais. |
@@ -172,7 +173,7 @@ Infecção, sorteio do primeiro zumbi, **classes** (rápido, tanque, saltador) e
 | Grupo | Recursos |
 |---|---|
 | **Movimento** | Gancho/corda (**F**), jetpack (**V**), paraquedas (segure **E** caindo), bunny hop automático, pulo duplo |
-| **Combate** | Laser mines (**N**, 2 por rodada), kit médico cai de quem morre, regenerar vida fora de combate, proteção ao nascer (3 s), duelo de faca no 1x1, bônus de último sobrevivente, reviver aliado (segure **E** no corpo por 3 s) |
+| **Combate** | Laser mines (**N**, 2 por rodada), kit médico cai de quem morre, regenerar vida fora de combate, proteção ao nascer (3 s), duelo de faca no 1x1 (não vale com respawn ligado), bônus de último sobrevivente, reviver aliado (segure **E** no corpo por 3 s) |
 | **Efeitos** | Números de dano saltando, hit marker, rastro de granadas, armas no chão brilham, música de fim de rodada, cronômetro kz/surf com recorde |
 | **Heróis** (`/heroi`) | Velocista, Saltador, Fantasma, Regenerador, Tanque, Vampiro. O poder cresce com seu nível; bots ganham herói aleatório |
 | **Clima** | Normal, Noite, Chuva, Neve (chuva e neve valem a partir do próximo mapa) |

@@ -162,6 +162,7 @@ public cmd_menu(id)
 	menu_additem(menu, "Mudar a mira \d(cor e tamanho)", "c")
 	menu_additem(menu, "\yConfigurar teclas automaticamente \d(F, V, N)", "k")
 	menu_setprop(menu, MPROP_PERPAGE, 0)
+	menu_setprop(menu, MPROP_EXIT, MEXIT_FORCE) // sem paginacao o Sair so aparece forcado
 	menu_setprop(menu, MPROP_EXITNAME, "Sair")
 	menu_display(id, menu, 0)
 	return PLUGIN_HANDLED
@@ -262,6 +263,8 @@ public cmd_hero(id)
 	new info[4]
 	for (new h = 1; h < H_COUNT; h++) { num_to_str(h, info, charsmax(info)); menu_additem(menu, HeroName[h], info); }
 	menu_setprop(menu, MPROP_PERPAGE, 0)
+	menu_setprop(menu, MPROP_EXIT, MEXIT_FORCE) // sem paginacao o Sair so aparece forcado
+	menu_setprop(menu, MPROP_EXITNAME, "Sair")
 	menu_display(id, menu, 0)
 	return PLUGIN_HANDLED
 }
@@ -373,8 +376,8 @@ public check_alive_counts()
 		if (nt == 1 && nct > 1 && !g_lastDone[1] && !is_user_bot(t[0])) { g_lastDone[1] = true; last_man(t[0], nct); }
 		if (nct == 1 && nt > 1 && !g_lastDone[2] && !is_user_bot(ct[0])) { g_lastDone[2] = true; last_man(ct[0], nt); }
 	}
-	// duelo de faca
-	if (x_on[X_KNIFEDUEL] && !g_duelDone && nt == 1 && nct == 1 && (!is_user_bot(t[0]) || !is_user_bot(ct[0])))
+	// duelo de faca (nao com respawn ligado: o 1x1 e so momentaneo e tiraria as armas)
+	if (x_on[X_KNIFEDUEL] && !get_cvar_num("mm_respawn") && !g_duelDone && nt == 1 && nct == 1 && (!is_user_bot(t[0]) || !is_user_bot(ct[0])))
 	{
 		g_duelDone = true
 		for (new i = 0; i < 2; i++)

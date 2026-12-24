@@ -18,7 +18,8 @@ enum _:Feat {
 	F_ZINFECT, F_ZRANDOM,
 	F_ZCLASSES, F_ZFROST, F_SPRAY, F_INFAMMO, F_KILLINFO, F_RANK, F_BOTNAMES,
 	F_AUTOMODE,
-	F_SHOP, F_LEVELS, F_ACHIEV, F_BOTCHAT
+	F_SHOP, F_LEVELS, F_ACHIEV, F_BOTCHAT,
+	F_KEEPWEP
 }
 new const FeatName[Feat][] = {
 	"Vida de todos (lista)", "Dano causado/recebido", "Direcao do dano", "Velocimetro", "Estatisticas", "Timer da C4",
@@ -29,7 +30,8 @@ new const FeatName[Feat][] = {
 	"Classes de zumbi (rapido/tanque/saltador)", "Granada de gelo para humanos", "Treino de spray (marca onde cada tiro bate)", "Municao infinita",
 	"Resumo de quem te matou", "Ranking salvo (/rank)", "Nomes e armas dos bots (arquivo)",
 	"Modo automatico pelo mapa (zm_ = zumbi, awp_ = AWP...)",
-	"Loja com pontos (/loja)", "Niveis e XP (bonus de vida por nivel)", "Conquistas (/conquistas)", "Bots falam no chat"
+	"Loja com pontos (/loja)", "Niveis e XP (bonus de vida por nivel)", "Conquistas (/conquistas)", "Bots falam no chat",
+	"Manter armas ao renascer (respawn e Deathmatch)"
 }
 new const bool:FeatDefault[Feat] = {
 	true, true, true, false, true, true,
@@ -39,12 +41,13 @@ new const bool:FeatDefault[Feat] = {
 	true, true,
 	true, true, false, false, true, true, false,
 	true,
-	true, true, true, true
+	true, true, true, true,
+	true
 }
 
 /* Categorias do menu (cada uma vira um submenu) */
 new const CAT_TELA[]   = { F_HPLIST, F_DMG, F_DIR, F_KILLINFO, F_SPEEDO, F_STATS, F_RANK, F_C4, F_STREAK, F_CHAT, F_TRACER, F_BLOOD }
-new const CAT_TREINO[] = { F_MONEY, F_RESPAWN, F_HSONLY, F_INFAMMO, F_SPRAY, F_GOD, F_NOCLIP }
+new const CAT_TREINO[] = { F_MONEY, F_RESPAWN, F_KEEPWEP, F_HSONLY, F_INFAMMO, F_SPRAY, F_GOD, F_NOCLIP }
 new const CAT_ZUMBI[]  = { F_ZINFECT, F_ZRANDOM, F_ZCLASSES, F_ZFROST }
 new const CAT_PROG[]   = { F_SHOP, F_LEVELS, F_ACHIEV, F_BOTCHAT }
 enum { C_TELA, C_TREINO, C_ZUMBI, C_PROG }
@@ -81,6 +84,13 @@ new g_survBase = 3, g_surv
 enum { A_FIRST, A_HS10, A_HS100, A_K100, A_K1000, A_STREAK5, A_STREAK10, A_KNIFE5, A_WAVE5, A_WAVE10, A_GUNGAME, A_LVL10, A_LVL25, A_COUNT }
 new g_dmgTo[33][33], g_hitsTo[33][33]
 new Float:g_zspeed[33], bool:g_frozen[33]
+
+/* armas guardadas na morte para devolver no respawn (bits CSW_) */
+#define GUN_BITS ~((1<<CSW_KNIFE)|(1<<CSW_C4)|(1<<CSW_HEGRENADE)|(1<<CSW_FLASHBANG)|(1<<CSW_SMOKEGRENADE)|(1<<2)|1)
+#define PISTOL_BITS ((1<<CSW_P228)|(1<<CSW_ELITE)|(1<<CSW_FIVESEVEN)|(1<<CSW_USP)|(1<<CSW_GLOCK18)|(1<<CSW_DEAGLE))
+#define NADE_BITS ((1<<CSW_HEGRENADE)|(1<<CSW_FLASHBANG)|(1<<CSW_SMOKEGRENADE))
+new g_savedWeps[33], g_lifeNades[33], bool:g_clearWeps
+new const MaxAmmo[31] = { 0, 52, 0, 90, 1, 32, 1, 100, 90, 1, 120, 100, 100, 90, 90, 90, 100, 120, 30, 120, 200, 32, 90, 120, 90, 2, 35, 90, 90, 0, 100 }
 
 /* ranking salvo em configs/megamod_rank.txt */
 enum { RK_KILLS, RK_DEATHS, RK_HS, RK_BESTKILLS, RK_BESTSTREAK, RK_XP, RK_ACH, RK_KNIFE, RK_WAVE, RK_SURV, RK_COUNT }
@@ -146,6 +156,7 @@ public plugin_init()
 	register_plugin("MegaMod", "1.0", "local")
 	register_cvar("mm_level", "1")
 	register_cvar("mm_mode", "0")
+	register_cvar("mm_respawn", "0")
 	register_srvcmd("mm_addxp", "srv_addxp")
 	register_srvcmd("mm_addpoints", "srv_addpoints")
 
@@ -158,7 +169,12 @@ public plugin_init()
 	register_clcmd("say", "cmd_say")
 
 	RegisterHam(Ham_Spawn, "player", "fw_Spawn", 1)
+	RegisterHam(Ham_Killed, "player", "fw_KilledPre")
 	RegisterHam(Ham_Killed, "player", "fw_Killed", 1)
+	RegisterHam(Ham_Item_AddToPlayer, "weapon_hegrenade", "fw_NadeAdded", 1)
+	RegisterHam(Ham_Item_AddToPlayer, "weapon_flashbang", "fw_NadeAdded", 1)
+	RegisterHam(Ham_Item_AddToPlayer, "weapon_smokegrenade", "fw_NadeAdded", 1)
+	register_event("TextMsg", "ev_restarting", "a", "2&#Game_will_restart", "2&#Game_Commencing")
 	RegisterHam(Ham_TraceAttack, "player", "fw_TraceAttack")
 	RegisterHam(Ham_CS_Player_ResetMaxSpeed, "player", "fw_ResetSpeed", 1)
 	RegisterHam(Ham_TakeDamage, "player", "fw_TakeDamagePre")
@@ -237,6 +253,7 @@ save_settings()
 
 apply_server_settings()
 {
+	set_cvar_num("mm_respawn", respawn_active() ? 1 : 0) // lido pelo Extras (duelo de faca)
 	server_cmd("bot_stop %d", (g_on[F_FREEZEBOTS] || g_mode == M_AIMTRAIN) ? 1 : 0)
 	new bool:bal = g_on[F_BALANCE] && g_mode != M_ZOMBIE && g_mode != M_ONEVSALL && g_mode != M_WAVES && g_mode != M_AIMTRAIN && g_mode != M_DEATHRUN && g_mode != M_SURVIVAL // no zumbi os times sao desiguais de proposito
 	server_cmd("mp_autoteambalance %d;mp_limitteams %d", bal ? 1 : 0, bal ? 1 : 2)
@@ -285,6 +302,7 @@ public cmd_menu(id)
 	menu_additem(menu, "Extras \d(gancho, jetpack, minas, herois, clima...)", "x")
 	menu_additem(menu, "Acoes \d(reiniciar, time, desligar tudo...)", "a")
 	menu_setprop(menu, MPROP_PERPAGE, 0) // tudo numa pagina so
+	menu_setprop(menu, MPROP_EXIT, MEXIT_FORCE) // sem paginacao o Sair so aparece forcado
 	menu_setprop(menu, MPROP_EXITNAME, "Sair")
 	menu_display(id, menu, 0)
 	return PLUGIN_HANDLED
@@ -743,6 +761,7 @@ public do_infect(id)
 
 public ev_newround()
 {
+	if (g_clearWeps) { g_clearWeps = false; arrayset(g_savedWeps, 0, 33); } // partida reiniciada: comeca do zero
 	// zera o placar de dano entre jogadores a cada rodada (usado no resumo da morte)
 	for (new i = 0; i < 33; i++) { arrayset(g_dmgTo[i], 0, 33); arrayset(g_hitsTo[i], 0, 33); }
 	if (g_mode == M_ONEVSALL || g_mode == M_WAVES || g_mode == M_SURVIVAL) { set_task(0.3, "onevsall_teams"); return; }
@@ -930,6 +949,7 @@ public name_bot(id)
 public client_putinserver(id)
 {
 	g_infected[id] = false
+	g_savedWeps[id] = g_lifeNades[id] = 0
 	g_points[id] = 0
 	g_boostEnd[id] = g_ddEnd[id] = 0.0
 	g_botWeapon[id][0] = 0
@@ -950,6 +970,7 @@ public fw_Spawn(id)
 {
 	if (!is_user_alive(id)) return
 	g_streak[id] = 0
+	g_lifeNades[id] = pev(id, pev_weapons) & NADE_BITS
 	set_user_rendering(id)
 	set_user_gravity(id, 1.0)
 	g_zspeed[id] = 0.0
@@ -966,9 +987,71 @@ give_full(id, const wname[])
 	if (wid && wid != CSW_KNIFE && wid != CSW_HEGRENADE) cs_set_user_bpammo(id, wid, 200)
 }
 
+/* ---- manter armas ao renascer ---- */
+
+bool:respawn_active()
+{
+	return g_on[F_RESPAWN] || g_mode == M_RANDOM || g_mode == M_GUNGAME || g_mode == M_AIMTRAIN || g_mode == M_PAINTBALL
+}
+
+bool:keep_active(id)
+{
+	if (!g_on[F_KEEPWEP]) return false
+	if (g_mode == M_RANDOM) return !is_user_bot(id) // no Deathmatch os bots continuam sorteando
+	return g_mode == M_AIMTRAIN || (g_mode == M_NORMAL && g_on[F_RESPAWN])
+}
+
+public ev_restarting() { g_clearWeps = true; }
+
+/* granada usada durante a vida tambem volta no respawn */
+public fw_NadeAdded(ent, id)
+{
+	if (id >= 1 && id <= 32 && pev_valid(ent)) g_lifeNades[id] |= 1 << cs_get_weapon_id(ent)
+}
+
+/* antes da morte: o jogador ainda esta com as armas na mao */
+public fw_KilledPre(victim, attacker, shouldgib)
+{
+	if (!keep_active(victim)) return
+	new weps = pev(victim, pev_weapons)
+	if (weps & GUN_BITS) g_savedWeps[victim] = (weps & (GUN_BITS | NADE_BITS)) | g_lifeNades[victim]
+}
+
+/* devolve as armas da vida anterior; false = usar as armas normais do modo */
+bool:restore_weapons(id)
+{
+	if (!keep_active(id)) { g_savedWeps[id] = 0; return false; }
+	new saved = g_savedWeps[id], now = pev(id, pev_weapons)
+	g_savedWeps[id] = 0
+	// sobreviveu a rodada no Deathmatch: segue com o que tem
+	if (!saved) return g_mode == M_RANDOM && (now & GUN_BITS & ~PISTOL_BITS) != 0
+
+	strip_user_weapons(id); give_item(id, "weapon_knife")
+	if (now & (1 << CSW_C4)) { give_item(id, "weapon_c4"); cs_set_user_plant(id, 1, 1); }
+	new wname[32], primary
+	for (new w = 1; w <= CSW_P90; w++)
+	{
+		if (!(saved & (1 << w)) || !get_weaponname(w, wname, charsmax(wname))) continue
+		give_item(id, wname)
+		cs_set_user_bpammo(id, w, MaxAmmo[w])
+		if ((1 << w) & GUN_BITS & ~PISTOL_BITS) primary = w
+	}
+	if (primary) { get_weaponname(primary, wname, charsmax(wname)); engclient_cmd(id, wname); }
+	if (g_mode == M_RANDOM) cs_set_user_armor(id, 100, CS_ARMOR_VESTHELM)
+	return true
+}
+
 public give_mode_weapons(id)
 {
 	if (!is_user_alive(id)) return
+	if (!restore_weapons(id)) give_default_weapons(id)
+
+	// bonus de vida por nivel (so humanos)
+	if (!is_user_bot(id) && level_hp_bonus() > 0) set_user_health(id, get_user_health(id) + level_hp_bonus())
+}
+
+give_default_weapons(id)
+{
 	switch (g_mode)
 	{
 		case M_KNIFE:  { strip_user_weapons(id); give_item(id, "weapon_knife"); }
@@ -1078,9 +1161,6 @@ public give_mode_weapons(id)
 			give_full(id, "weapon_mp5navy")
 		}
 	}
-
-	// bonus de vida por nivel (so humanos)
-	if (!is_user_bot(id) && level_hp_bonus() > 0) set_user_health(id, get_user_health(id) + level_hp_bonus())
 }
 
 public fw_ResetSpeed(id)
@@ -1152,7 +1232,7 @@ public fw_Killed(victim, attacker, shouldgib)
 		pev(victim, pev_origin, g_deathOrigin[victim])
 		set_task(1.0, "do_infect", victim)
 	}
-	else if (g_on[F_RESPAWN] || g_mode == M_RANDOM || g_mode == M_GUNGAME || g_mode == M_AIMTRAIN || g_mode == M_PAINTBALL)
+	else if (respawn_active())
 		set_task(1.5, "do_respawn", victim)
 
 	if (attacker == victim || !is_user_connected(attacker) || attacker > 32) return
@@ -1651,6 +1731,7 @@ public cmd_shop(id)
 		menu_additem(menu, item, info)
 	}
 	menu_setprop(menu, MPROP_PERPAGE, 0)
+	menu_setprop(menu, MPROP_EXIT, MEXIT_FORCE) // sem paginacao o Sair so aparece forcado
 	menu_setprop(menu, MPROP_EXITNAME, "Sair")
 	menu_display(id, menu, 0)
 	return PLUGIN_HANDLED

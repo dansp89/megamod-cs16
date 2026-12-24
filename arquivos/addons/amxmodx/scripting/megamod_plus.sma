@@ -502,6 +502,8 @@ public cmd_special(id)
 	for (new s = 1; s < SP_COUNT; s++) { num_to_str(s, info, charsmax(info)); menu_additem(menu, SpName[s], info); }
 	menu_additem(menu, "\rNenhuma", "0")
 	menu_setprop(menu, MPROP_PERPAGE, 0)
+	menu_setprop(menu, MPROP_EXIT, MEXIT_FORCE) // sem paginacao o Sair so aparece forcado
+	menu_setprop(menu, MPROP_EXITNAME, "Sair")
 	menu_display(id, menu, 0)
 	return PLUGIN_HANDLED
 }
