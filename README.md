@@ -310,6 +310,11 @@ Digite no chat (tecla **Y**).
 
 | Comando | O que faz |
 |---|---|
+| `mm_<comando>` | Todo comando do chat tem versão direta: `mm_menu`, `mm_zumbi`, `mm_loja`, `mm_tr`, `mm_missoes`, `mm_heroi`... |
+| `mm_mapas` | Abre a lista de mapas |
+| `mm_bots 10` | Define a quantidade de bots (sem número, abre o menu de bots) |
+| `mm_ajuda` | Lista todos os comandos no console |
+| `bind F5 mm_loja` | Exemplo: coloca um comando em uma tecla |
 | `megamod_extras` / `megamod_plus` / `megamod_arena` | Abrem os menus |
 | `+hook` | Gancho (enquanto segurar) |
 | `+jetpack` | Jetpack (enquanto segurar) |

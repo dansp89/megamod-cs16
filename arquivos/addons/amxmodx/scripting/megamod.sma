@@ -57,6 +57,7 @@ enum { M_NORMAL, M_KNIFE, M_AWP, M_RANDOM, M_GUNGAME, M_ZOMBIE, M_HNS, M_ONEVSAL
 new const ModeName[M_COUNT][] = { "Normal", "So faca", "So AWP", "Deathmatch armas aleatorias", "Gun Game", "Zumbi", "Esconde-esconde", "1 contra todos",
 	"Ondas de zumbis", "Treino de mira", "Deathrun (mapas deathrun_)", "Furien (TR invisiveis e rapidos)", "Paintball", "Sobrevivencia (sem respawn, cada vez mais bots)" }
 new const ModeCmd[M_COUNT][] = { "/normal", "/faca", "/awp", "/dm", "/gungame", "/zumbi", "/esconde", "/1vstodos", "/ondas", "/mira", "/deathrun", "/furien", "/paintball", "/sobrevivencia" }
+new const DirectCmd[][] = { "loja", "rank", "nivel", "conquistas", "tracantes", "tr", "ct" }
 new const DiffName[4][] = { "Facil", "Normal", "Dificil", "Expert" }
 
 new const GG_WEAPONS[][] = {
@@ -168,6 +169,18 @@ public plugin_init()
 	register_clcmd("say /noclip", "cmd_noclip")
 	register_clcmd("say /restart", "cmd_restart")
 	register_clcmd("say", "cmd_say")
+
+	// comandos diretos de console: mm_<comando> faz o mesmo que /<comando> no chat
+	register_clcmd("mm_menu", "cmd_menu")
+	register_clcmd("mm_god", "cmd_god")
+	register_clcmd("mm_noclip", "cmd_noclip")
+	register_clcmd("mm_restart", "cmd_restart")
+	register_clcmd("mm_mapas", "cmd_maps")
+	register_clcmd("mm_bots", "cmd_bots")
+	register_clcmd("mm_ajuda", "cmd_console_help")
+	new ccmd[32]
+	for (new m = 0; m < M_COUNT; m++) { formatex(ccmd, charsmax(ccmd), "mm_%s", ModeCmd[m][1]); register_clcmd(ccmd, "cmd_direct"); }
+	for (new i = 0; i < sizeof DirectCmd; i++) { formatex(ccmd, charsmax(ccmd), "mm_%s", DirectCmd[i]); register_clcmd(ccmd, "cmd_direct"); }
 
 	RegisterHam(Ham_Spawn, "player", "fw_Spawn", 1)
 	RegisterHam(Ham_Killed, "player", "fw_KilledPre")
@@ -698,6 +711,45 @@ public cmd_say(id)
 	new args[32]
 	read_args(args, charsmax(args))
 	remove_quotes(args)
+	return run_command(id, args)
+}
+
+/* mm_loja no console -> /loja */
+public cmd_direct(id)
+{
+	new cmd[32], args[32]
+	read_argv(0, cmd, charsmax(cmd))
+	formatex(args, charsmax(args), "/%s", cmd[3])
+	run_command(id, args)
+	return PLUGIN_HANDLED
+}
+
+public cmd_maps(id) { mapcat_menu(id); return PLUGIN_HANDLED; }
+
+public cmd_bots(id)
+{
+	new a[8]; read_argv(1, a, charsmax(a))
+	if (a[0]) server_cmd("bot_quota %d", clamp(str_to_num(a), 0, 31))
+	else bots_menu(id)
+	return PLUGIN_HANDLED
+}
+
+public cmd_console_help(id)
+{
+	console_print(id, "===== COMANDOS DE CONSOLE MegaMod =====")
+	console_print(id, "Menus: mm_menu mm_mapas mm_extras mm_plus mm_arena")
+	console_print(id, "Modos:")
+	for (new m = 0; m < M_COUNT; m++) console_print(id, "  mm_%s - %s", ModeCmd[m][1], ModeName[m])
+	console_print(id, "Jogo: mm_tr mm_ct mm_bots [N] mm_restart mm_god mm_noclip mm_tracantes")
+	console_print(id, "Progresso: mm_loja mm_rank mm_nivel mm_conquistas mm_missoes mm_semanal")
+	console_print(id, "           mm_patente mm_prestigio mm_historico mm_placar mm_torneio")
+	console_print(id, "Outros: mm_heroi mm_crosshair mm_armas mm_replay")
+	console_print(id, "Em uma tecla: bind F5 mm_loja")
+	return PLUGIN_HANDLED
+}
+
+run_command(id, const args[])
+{
 	for (new m = 0; m < M_COUNT; m++)
 	{
 		if (equali(args, ModeCmd[m])) { set_mode(m); return PLUGIN_HANDLED; }
