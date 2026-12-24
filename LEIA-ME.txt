@@ -35,6 +35,17 @@ PROGRESSO (/menu > Progresso)
   /furien     Furien: TRs quase invisiveis, rapidos, so faca; CTs com armas
   /paintball  Paintball: todos de MP5, manchas de tinta, respawn
 
+  /ggtime     Gun Game em time
+  /br         Battle royale: pegue armas, a zona fecha, sobra um
+  /props      Prop hunt: TRs viram objetos, CTs cacam
+
+PRO (/pro)  armas do chao reaparecem, radar/ataque aereo/metralhadora por
+  sequencia, maestria, treino de granadas, teste de mira, bomba tensa,
+  chefes das ondas, perfis (/perfil treino) e backup automatico
+
+SKINS (/skins)  30 pinturas, em todas as armas ou uma por uma, e nos
+  personagens CT/TR. So voce usa. /resetskins volta tudo ao original.
+
 EXTRAS (/extras ou /menu > Extras; tecla F4 depois de configurar)
   Primeiro use "Configurar teclas automaticamente" no menu Extras:
     F = gancho/corda   V = jetpack   N = laser mine   E = paraquedas/reviver

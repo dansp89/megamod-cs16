@@ -2,7 +2,7 @@
 
 # 🎯 MegaMod — CS 1.6 Offline Pack
 
-**Counter-Strike 1.6 contra bots, turbinado: 14 modos de jogo, 80+ recursos com liga/desliga,
+**Counter-Strike 1.6 contra bots, turbinado: 17 modos de jogo, 90+ recursos com liga/desliga,
 progresso com níveis e patentes, e 64 mapas extras. Tudo em português.**
 
 ![CS 1.6](https://img.shields.io/badge/Counter--Strike-1.6-orange)
@@ -26,6 +26,8 @@ progresso com níveis e patentes, e 64 mapas extras. Tudo em português.**
 - [Extras](#-extras)
 - [Plus](#-plus)
 - [Arena](#-arena)
+- [Pro](#-pro)
+- [Skins](#-skins)
 - [Progresso](#-progresso)
 - [Todos os comandos](#-todos-os-comandos)
 - [Teclas](#%EF%B8%8F-teclas)
@@ -52,6 +54,7 @@ O instalador:
 | 🔍 Acha o jogo | Pelo Steam e procurando em todos os discos. Se achar mais de um, mostra uma lista; se não achar, pede a pasta. |
 | ⛔ Fecha o jogo | Se o CS estiver aberto, pergunta se pode fechar. |
 | 🗺️ Baixa os mapas | Na primeira vez, baixa os mapas extras do GameBanana (~250 MB). |
+| 🔊 Baixa as vozes | Headshot, multi kill, first blood, godlike... (~2 MB). Sem internet, usa os sons do próprio jogo. |
 | 🔧 Recompila | Se algum `.sma` foi alterado, recompila antes de instalar. |
 | 🛡️ Protege o jogo | Nunca apaga nem substitui arquivos originais do jogo. |
 | 💾 Guarda seu progresso | Reinstalar por cima mantém configurações, nível, ranking e recordes. |
@@ -70,6 +73,7 @@ O instalador:
 | **`editor.bat`** | Janela do Windows para ligar/desligar cada recurso, escolher o modo e a dificuldade **sem abrir o jogo**. |
 | **`atualizar.bat`** | Baixa a versão mais nova do GitHub e reinstala, mantendo mapas e progresso. |
 | `baixar-mapas.ps1` + `mapas.txt` | Baixa os mapas da lista (chamado sozinho pelo instalador). |
+| `baixar-sons.ps1` + `sons.txt` | Baixa as vozes de anúncio (chamado sozinho pelo instalador). |
 | `compilar.ps1` | Recompila os plugins alterados (chamado sozinho pelo instalador). |
 | `LEIA-ME.txt` | Resumo em texto simples. |
 
@@ -89,17 +93,19 @@ O instalador:
 
 ```
 /menu
-├── Modo de jogo ................ 14 modos
+├── Modo de jogo ................ 17 modos
 ├── Tela ........................ vida, dano, velocímetro, anúncios, traçantes
 ├── Treino e trapaças ........... god, noclip, dinheiro, respawn, congelar bots
 ├── Bots ........................ quantidade e dificuldade
 ├── Opções do modo Zumbi ........ infecção, sorteio, classes, granada de gelo
 ├── Progresso ................... loja, nível, conquistas, chat dos bots
 ├── Mapas ....................... mapas instalados, separados por tipo
-├── Extras, Plus e Arena
+├── Mais recursos
 │   ├── Extras (/extras) ........ gancho, jetpack, minas, heróis, clima, mira
 │   ├── Plus (/plus) ............ missões, chefão, eventos, armas especiais, placar
-│   └── Arena (/arena) .......... dominação, CTF, duelos, jailbreak, torneio, patentes
+│   ├── Arena (/arena) .......... dominação, CTF, duelos, jailbreak, torneio, patentes
+│   ├── Pro (/pro) .............. perfis, ataque aéreo, maestria, bomba tensa, backup
+│   └── Skins (/skins) .......... pinturas de armas e personagens, só para você
 └── Ações ....................... reiniciar, trocar de time, desligar tudo
 ```
 
@@ -125,6 +131,9 @@ Cada item mostra **[ON]** ou **[OFF]**: é só escolher o número para alternar.
 | `/furien` | Furien | TRs quase invisíveis, rápidos e só com faca; CTs armados. |
 | `/paintball` | Paintball | Todos com MP5, manchas de tinta e renascer. |
 | `/sobrevivencia` | Sobrevivência | Você sem renascer; cada rodada vencida adiciona um bot. Recorde salvo. |
+| `/ggtime` | Gun Game em time | O time inteiro sobe de arma junto. |
+| `/br` | Battle royale | Todos contra todos: comece só com pistola, pegue armas pelo mapa e fique dentro da zona, que vai fechando. O último vivo ganha +300 XP. |
+| `/props` | Prop hunt | TRs viram objetos do cenário (**E** troca o objeto). CTs esperam 20 s vendados e caçam; tiro errado tira 2 de vida, captura devolve 25. Os bots ficam no time contrário ao seu. |
 
 > **Modo automático pelo mapa:** com ele ligado, mapas `zm_` viram Zumbi, `awp_` Só AWP, `hns_` Esconde,
 > `aim_`/`fy_` Deathmatch, `he_` Só faca e `deathrun_` Deathrun.
@@ -143,7 +152,7 @@ Cada item mostra **[ON]** ou **[OFF]**: é só escolher o número para alternar.
 | Velocímetro | Velocidade atual (ótimo para bhop e surf). |
 | Estatísticas | Kills, mortes e headshots da partida. |
 | Timer da C4 | Contagem regressiva da bomba. |
-| Anúncios | Headshot, first blood, double/triple/multi kill, godlike... com som. |
+| Anúncios | Headshot, first blood, double/triple/multi kill, monster kill, godlike, unstoppable, rampage, holy shit, revanche... com voz. |
 | Chat colorido ao matar | Mensagem colorida a cada kill. |
 | Balas traçantes | Rajadas luminosas: laranja para TR, azul para CT, com faíscas. |
 | Sangue extra | Mais sangue nos impactos. |
@@ -229,6 +238,46 @@ Infecção, sorteio do primeiro zumbi, **classes** (rápido, tanque, saltador) e
 
 ---
 
+## 🚀 Pro
+
+`/pro`
+
+| Recurso | Comando | O que faz |
+|---|---|---|
+| Armas do chão reaparecem | automático | Em mapas `fy_`/`awp_`, a arma pega volta depois de 8 s. |
+| Recompensas por sequência | `/ataque` | 3 kills: radar. 5: ataque aéreo onde você mira. 7: metralhadora com munição infinita. |
+| Maestria | `/maestria` | Cada arma evolui com as suas kills e ganha brilho e rastro. |
+| Treino de granadas | `/granadas`, `/voltar` | Mostra a trajetória e volta ao ponto do lançamento. |
+| Teste de mira | `/nota` | 60 segundos, com nota e recorde por arma. |
+| Chefes das ondas | automático | A cada 5 ondas: Bruto (salta), Gritador (atordoa), Tóxico (não chegue perto) ou Invocador (revive zumbis). **+250 XP.** |
+| Bomba tensa | automático | Batimento cada vez mais rápido, tela vermelha pulsando e, nos últimos 10 s, contagem em voz, sirene, tremor e luzes falhando. |
+| Perfis | `/perfil treino` | Troca todas as configurações de uma vez. Já vêm `classico`, `treino` e `zoeira`; salve o seu pelo menu. |
+| Backup | `/backup`, `/restaurar` | Uma cópia por dia do progresso, guardando as 7 últimas. |
+
+> ⚠️ A Bomba tensa pisca a tela e as luzes. Se isso incomodar, desligue em `/pro`.
+
+Em rede local, cada jogador tem o próprio nível, XP e conquistas.
+
+---
+
+## 🎨 Skins
+
+`/skins`: só o dono do jogo usa; os bots continuam com as armas normais.
+
+- **30 pinturas** para todas as armas: ouro, prata, rubi, safira, esmeralda, rosa, roxo, laranja, branco, preto,
+  carbono, camufladas (floresta, deserto, urbana, neve), galáxia, Brasil, digitais, tigre, zebra, onça, lava, gelo,
+  tóxico, neon, circuito, arco-íris e pôr do sol.
+- Pinte **todas as armas de uma vez**, escolha **arma por arma** ou use **Me surpreenda**.
+- **Personagens CT e TR**: escolha a base e a pintura (aparece na terceira pessoa e para quem joga com você).
+- **Reset total** (`/resetskins`): tudo volta ao original.
+- Uma pintura nova aparece depois de **Aplicar agora** (recarrega o mapa) ou na próxima troca de mapa.
+
+As pinturas são feitas em cima dos modelos do seu próprio jogo; os originais não são alterados.
+Para usar skins baixadas, crie `cstrike\models\megamod_packs\<nome>\` com os arquivos `v_ak47.mdl`, `v_m4a1.mdl`...
+e o pacote aparece no menu.
+
+---
+
 ## 📈 Progresso
 
 | Sistema | Comando | Como funciona |
@@ -261,6 +310,8 @@ Digite no chat (tecla **Y**).
 | `/extras` | Extras |
 | `/plus` | Plus |
 | `/arena` | Arena |
+| `/pro` | Pro |
+| `/skins` | Skins |
 | `/ajuda` | Lista de comandos no chat |
 
 </details>
@@ -268,7 +319,7 @@ Digite no chat (tecla **Y**).
 <details open>
 <summary><b>Modos</b></summary>
 
-`/normal` `/faca` `/awp` `/dm` `/gungame` `/zumbi` `/esconde` `/1vstodos` `/ondas` `/mira` `/deathrun` `/furien` `/paintball` `/sobrevivencia`
+`/normal` `/faca` `/awp` `/dm` `/gungame` `/zumbi` `/esconde` `/1vstodos` `/ondas` `/mira` `/deathrun` `/furien` `/paintball` `/sobrevivencia` `/ggtime` `/br` `/props`
 
 </details>
 
@@ -302,6 +353,8 @@ Digite no chat (tecla **Y**).
 | `/crosshair` | Cor e tamanho da mira |
 | `/armas` | Armas especiais |
 | `/replay` | Como assistir a última rodada |
+| `/perfil` `/ataque` `/maestria` `/granadas` `/voltar` `/nota` `/backup` `/restaurar` | Recursos do [Pro](#-pro) |
+| `/resetskins` | Volta todas as skins ao original |
 
 </details>
 
@@ -316,7 +369,7 @@ Digite no chat (tecla **Y**).
 | `mm_bots 10` | Define a quantidade de bots (sem número, abre o menu de bots) |
 | `mm_ajuda` | Lista todos os comandos no console |
 | `bind F5 mm_loja` | Exemplo: coloca um comando em uma tecla |
-| `megamod_extras` / `megamod_plus` / `megamod_arena` | Abrem os menus |
+| `megamod_extras` / `megamod_plus` / `megamod_arena` / `megamod_pro` / `megamod_skins` | Abrem os menus |
 | `+hook` | Gancho (enquanto segurar) |
 | `+jetpack` | Jetpack (enquanto segurar) |
 | `lasermine` | Planta uma laser mine |
@@ -378,6 +431,12 @@ Ficam em `cstrike\addons\amxmodx\configs\` e são **preservados** ao reinstalar 
 | `megamod_extras_save.txt` | Recursos dos Extras e clima | Volta ao padrão |
 | `megamod_plus_save.txt` | Recursos do Plus | Volta ao padrão |
 | `megamod_arena_save.txt` | Recursos da Arena | Volta ao padrão |
+| `megamod_pro_save.txt` | Recursos do Pro | Volta ao padrão |
+| `megamod_skins_save.txt` | Skins escolhidas | Volta ao original |
+| `megamod_maestria.txt` | Kills por arma | Zera a maestria |
+| `megamod_perfis\` | Seus perfis | Recria os três prontos |
+| `megamod_backup\` | Backups diários | Perde os backups |
+| `megamod_jogadores\` | Progresso de quem joga com você em rede | Zera o deles |
 | `megamod_rank.txt` | Ranking, XP, nível, conquistas, recordes | **Zera o progresso** |
 | `megamod_arena_progresso.txt` | Prestígio, patente, desafio semanal, rivalidade, torneio | Zera |
 | `megamod_missoes.txt` | Missões do dia | Sorteia de novo |
@@ -385,7 +444,7 @@ Ficam em `cstrike\addons\amxmodx\configs\` e são **preservados** ao reinstalar 
 | `megamod_records.txt` | Recordes kz/surf | Limpa os recordes |
 | `megamod_bots.txt` | **Nomes e armas dos bots** (edite à vontade) | Usa os nomes padrão |
 
-> O jeito mais fácil de configurar é o **`editor.bat`**: abas Jogo, Principal, Extras, Plus e Arena, com caixas de marcar.
+> O jeito mais fácil de configurar é o **`editor.bat`**: abas Jogo, Principal, Extras, Plus, Arena e Pro, com caixas de marcar.
 
 ---
 
@@ -394,11 +453,11 @@ Ficam em `cstrike\addons\amxmodx\configs\` e são **preservados** ao reinstalar 
 Dois cliques em **`desinstalar.bat`**. Ele:
 
 - restaura o `liblist.gam` original (desliga o Metamod);
-- apaga AMX Mod X, Metamod, plugins, sons e os mapas que o instalador colocou;
+- apaga AMX Mod X, Metamod, plugins, sons, skins geradas e os mapas que o instalador colocou;
 - devolve as teclas F e N ao padrão e libera V e F4;
 - remove só as pastas que o instalador criou.
 
-Testado: depois de instalar e desinstalar, a pasta do jogo fica **idêntica** à original.
+Depois de instalar e desinstalar, a pasta do jogo fica **idêntica** à original.
 
 ---
 
@@ -424,7 +483,8 @@ MegaMod-CS16/
 ├── atualizar.bat / .ps1       atualizador pelo GitHub
 ├── compilar.ps1               compila os plugins alterados
 ├── baixar-mapas.ps1           baixa mapas do GameBanana
-├── mapas.txt                  lista "nome id"
+├── baixar-sons.ps1            baixa as vozes de anúncio
+├── mapas.txt / sons.txt       listas do que baixar
 └── arquivos/                  espelho da pasta cstrike
     ├── addons/metamod/
     ├── addons/amxmodx/
@@ -442,8 +502,11 @@ MegaMod-CS16/
 | **Extras** | `megamod_extras.sma` | Movimento, combate, efeitos, heróis, clima, mira, teclas |
 | **Plus** | `megamod_plus.sma` | Missões, bots adaptativos, chefão, eventos, armas especiais, placar, replay |
 | **Arena** | `megamod_arena.sma` | Objetivos, duelos, jailbreak, torneio, bots com personalidade/rádio/clã, prestígio, patentes, histórico, desafio semanal, kill cam, câmera lenta, clutch |
+| **Pro** | `megamod_pro.sma` | Armas do chão, recompensas, maestria, granadas, teste de mira, bomba tensa, perfis, backup |
+| **Modos** | `megamod_modos.sma` | Battle royale, Prop hunt e chefes das ondas |
+| **Skins** | `megamod_skins.sma` | Pintura dos modelos de armas e personagens |
 
-Os plugins conversam por cvars (`mm_level`, `mm_mode`) e comandos de servidor (`mm_addxp <n>`, `mm_addpoints <id> <n>`, `mm_setdiff <0-3>`).
+Os plugins conversam por cvars (`mm_level`, `mm_mode`, `mm_wave`) e comandos de servidor (`mm_addxp <n> [id]`, `mm_addpoints <id> <n>`, `mm_setdiff <0-3>`).
 
 ### Editar e compilar
 
@@ -473,5 +536,6 @@ Cada recurso novo entra no array de nomes e de padrões do plugin, para aparecer
 
 - [AMX Mod X](https://www.amxmodx.org) e [Metamod](http://metamod.org) — base dos plugins.
 - Mapas da comunidade no [GameBanana](https://gamebanana.com) — créditos aos autores de cada mapa.
+- Vozes de anúncio: [AdvancedQuakeSounds](https://github.com/ClaudiuHKS/AdvancedQuakeSounds), de ClaudiuHKS.
 - Ideias inspiradas em plugins clássicos da comunidade [AlliedModders](https://forums.alliedmods.net).
 - Counter-Strike é marca da Valve Corporation. Este projeto não tem relação com a Valve.

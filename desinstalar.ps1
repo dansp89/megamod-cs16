@@ -60,6 +60,10 @@ try {
     foreach ($d in "$cs\addons\amxmodx", "$cs\addons\metamod", "$cs\sound\megamod") {
         if (Test-Path $d) { Remove-Item $d -Recurse -Force }
     }
+    # pinturas geradas pelo plugin de skins (os pacotes que voce colocou em megamod_packs ficam)
+    if (Test-Path "$cs\models\megamod") { Remove-Item "$cs\models\megamod" -Recurse -Force }
+    Get-ChildItem "$cs\models\player" -Directory -Filter 'mm_*' -ErrorAction SilentlyContinue |
+        Where-Object { $_.Name -match '^mm_[a-z]+_(urban|gsg9|sas|gign|terror|leet|arctic|guerilla)$' } | Remove-Item -Recurse -Force
     # teclas que o menu Extras configura: devolve ao padrao do CS
     $cfgJogo = "$cs\config.cfg"
     if (Test-Path $cfgJogo) {
