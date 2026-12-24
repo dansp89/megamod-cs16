@@ -165,7 +165,7 @@ Cada item mostra **[ON]** ou **[OFF]**: é só escolher o número para alternar.
 | Manter armas ao renascer | Com respawn ou Deathmatch, você volta com as mesmas armas e granadas da vida anterior. Já vem ligado. |
 | Só headshot conta | Tiros no corpo não tiram vida. |
 | Congelar bots | Bots ficam parados. |
-| Auto-balancear times | Mantém os times iguais. |
+| Auto-balancear times | Você troca de time quando quiser (menu **M**, `/tr` ou `/ct`); depois os bots completam o outro lado, na rodada seguinte ou, com respawn, quando um bot morre. |
 | God mode / Noclip | Imortal / voar através das paredes. |
 | Treino de spray | Marca onde cada bala bateu. |
 | Munição infinita | Nunca recarrega a reserva. |

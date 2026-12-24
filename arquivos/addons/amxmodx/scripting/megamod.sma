@@ -190,6 +190,8 @@ public plugin_init()
 	register_clcmd("mm_mapas", "cmd_maps")
 	register_clcmd("mm_treinar", "cmd_train")
 	register_clcmd("say /treinar", "cmd_train")
+	register_clcmd("chooseteam", "cmd_chooseteam")
+	register_clcmd("jointeam", "cmd_chooseteam")
 	register_clcmd("mm_bots", "cmd_bots")
 	register_clcmd("mm_ajuda", "cmd_console_help")
 	new ccmd[32]
@@ -286,9 +288,8 @@ apply_server_settings()
 {
 	set_cvar_num("mm_respawn", respawn_active() ? 1 : 0) // lido pelo Extras (duelo de faca)
 	server_cmd("bot_stop %d", (g_on[F_FREEZEBOTS] || g_mode == M_AIMTRAIN) ? 1 : 0)
-	new bool:bal = g_on[F_BALANCE] && g_mode != M_ZOMBIE && g_mode != M_ONEVSALL && g_mode != M_WAVES && g_mode != M_AIMTRAIN && g_mode != M_DEATHRUN && g_mode != M_SURVIVAL && g_mode != M_BR && g_mode != M_PROPS // no zumbi os times sao desiguais de proposito
-	server_cmd("mp_autoteambalance %d;mp_limitteams %d", bal ? 1 : 0, bal ? 1 : 2)
-	if (g_mode == M_ZOMBIE || g_mode == M_ONEVSALL || g_mode == M_WAVES || g_mode == M_AIMTRAIN || g_mode == M_DEATHRUN || g_mode == M_SURVIVAL || g_mode == M_BR || g_mode == M_PROPS) server_cmd("mp_limitteams 0")
+	// o jogo nunca barra a sua troca de time; quem equilibra e o balance_teams(), mexendo so nos bots
+	server_cmd("mp_autoteambalance 0;mp_limitteams 0")
 	server_cmd("mp_buytime %s", g_on[F_MONEY] ? "99" : "1.5")
 	if (pev_valid(g_buyzone))
 	{
@@ -958,6 +959,54 @@ run_command(id, const args[])
 	return PLUGIN_CONTINUE
 }
 
+/* Auto-balancear: a troca de time do jogador sempre vale; depois os bots completam o outro lado.
+   Roda no comeco de cada rodada e, nos modos em que se renasce, quando um bot morre. */
+bool:balance_active()
+{
+	if (!g_on[F_BALANCE]) return false
+	switch (g_mode) // nestes modos os times sao desiguais de proposito
+	{
+		case M_ZOMBIE, M_ONEVSALL, M_WAVES, M_AIMTRAIN, M_DEATHRUN, M_SURVIVAL, M_BR, M_PROPS: return false
+	}
+	return true
+}
+
+/* time com 2 ou mais jogadores de sobra (UNASSIGNED = equilibrado) */
+CsTeams:bigger_team()
+{
+	new t, ct
+	for (new id = 1; id <= 32; id++)
+	{
+		if (!is_user_connected(id)) continue
+		if (cs_get_user_team(id) == CS_TEAM_T) t++
+		else if (cs_get_user_team(id) == CS_TEAM_CT) ct++
+	}
+	return t - ct >= 2 ? CS_TEAM_T : ct - t >= 2 ? CS_TEAM_CT : CS_TEAM_UNASSIGNED
+}
+
+public balance_teams()
+{
+	if (!balance_active()) return
+	new CsTeams:big, moved
+	while (moved < 32 && (big = bigger_team()) != CS_TEAM_UNASSIGNED)
+	{
+		new list[32], n
+		for (new id = 1; id <= 32; id++)
+			if (is_user_connected(id) && is_user_bot(id) && cs_get_user_team(id) == big && !cs_get_user_vip(id) && !(is_user_alive(id) && user_has_weapon(id, CSW_C4))) list[n++] = id
+		if (!n) break
+		set_team_respawn(list[random(n)], big == CS_TEAM_T ? CS_TEAM_CT : CS_TEAM_T)
+		moved++
+	}
+	if (moved) client_print_color(0, print_team_default, "^4[MegaMod]^1 Times equilibrados: ^4%d^1 bot(s) trocaram de lado.", moved)
+}
+
+/* o jogo so deixa trocar de time uma vez por rodada: libera sempre */
+public cmd_chooseteam(id)
+{
+	if (is_user_connected(id)) set_ent_data(id, "CBasePlayer", "m_bTeamChanged", false)
+	return PLUGIN_CONTINUE
+}
+
 /* troca de time direta (o menu M do jogo bloqueia em varias situacoes) */
 force_team(id, CsTeams:team)
 {
@@ -1005,6 +1054,7 @@ public ev_newround()
 	if (g_clearWeps) { g_clearWeps = false; arrayset(g_savedWeps, 0, 33); } // partida reiniciada: comeca do zero
 	// zera o placar de dano entre jogadores a cada rodada (usado no resumo da morte)
 	for (new i = 0; i < 33; i++) { arrayset(g_dmgTo[i], 0, 33); arrayset(g_hitsTo[i], 0, 33); }
+	if (balance_active()) set_task(0.3, "balance_teams")
 	if (g_mode == M_ONEVSALL || g_mode == M_WAVES || g_mode == M_SURVIVAL) { set_task(0.3, "onevsall_teams"); return; }
 	if (g_mode == M_AIMTRAIN) { set_task(0.3, "onevsall_teams"); ev_aim_round(); return; }
 	if (g_mode == M_DEATHRUN) { set_task(0.3, "deathrun_teams"); return; }
@@ -1600,6 +1650,9 @@ set_wave(n) { g_wave = n; set_cvar_num("mm_wave", n); } // lida pelo megamod_mod
 public do_respawn(id)
 {
 	if (!is_user_connected(id) || is_user_alive(id)) return
+	// com respawn a rodada quase nao acaba: o bot que morreu ja volta no time que esta menor
+	if (is_user_connected(id) && !is_user_alive(id) && is_user_bot(id) && balance_active() && cs_get_user_team(id) == bigger_team())
+		cs_set_user_team(id, cs_get_user_team(id) == CS_TEAM_T ? CS_TEAM_CT : CS_TEAM_T)
 	new CsTeams:t = cs_get_user_team(id)
 	if (t == CS_TEAM_T || t == CS_TEAM_CT) ExecuteHamB(Ham_CS_RoundRespawn, id)
 }
